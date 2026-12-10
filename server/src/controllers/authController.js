@@ -1,6 +1,6 @@
 import { OAuth2Client } from 'google-auth-library';
 import jwt from 'jsonwebtoken';
-import { env } from '../config/env.js';
+import { env, missingAuthEnv } from '../config/env.js';
 import { prisma } from '../config/db.js';
 import { detectRole } from '../utils/detectRole.js';
 
@@ -11,12 +11,13 @@ export async function googleLogin(req, res) {
   if (typeof idToken !== 'string' || !idToken.trim()) {
     throw Object.assign(new Error('Thiếu id_token'), { status: 400 });
   }
-  const { GOOGLE_CLIENT_ID } = process.env;
-  if (!GOOGLE_CLIENT_ID || !env.jwtSecret) throw new Error('Missing Google or JWT configuration');
+  if (missingAuthEnv.length) {
+    throw new Error('Missing environment variables: ' + missingAuthEnv.join(', '));
+  }
 
   let profile;
   try {
-    const ticket = await google.verifyIdToken({ idToken, audience: GOOGLE_CLIENT_ID });
+    const ticket = await google.verifyIdToken({ idToken, audience: env.googleClientId });
     profile = ticket.getPayload();
   } catch {
     throw Object.assign(new Error('Token Google không hợp lệ'), { status: 401 });
