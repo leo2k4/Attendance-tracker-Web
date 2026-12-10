@@ -1,0 +1,73 @@
+import { useEffect, useState } from 'react';
+import { api, errorMessage } from '../services/api.js';
+import Modal from './Modal.jsx';
+import Button from './Button.jsx';
+
+const labels = { present: 'Có mặt', pending: 'Chưa điểm danh', manual: 'Thủ công',
+  absent: 'Vắng', late: 'Đi trễ', no_photo: 'Thiếu ảnh' };
+
+function Photo({ path, onOpen }) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    let objectUrl;
+    api.get(path, { responseType: 'blob', signal: controller.signal }).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      objectUrl = URL.createObjectURL(data);
+      setUrl(objectUrl);
+    }).catch(() => {});
+    return () => { controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [path]);
+  if (!url) return '—';
+  return <button type="button" onClick={() => onOpen(url)} aria-label="Xem ảnh điểm danh">
+    <img src={url} alt="Ảnh điểm danh" className="h-12 w-16 rounded object-cover" />
+  </button>;
+}
+
+export default function AttendanceTable({ sessionId }) {
+  const [attendance, setAttendance] = useState(null);
+  const items = attendance && [...attendance.attended, ...attendance.not_attended];
+  const [photo, setPhoto] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const path = '/sessions/' + sessionId + '/attendance';
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api.get(path, { signal: controller.signal }).then(({ data }) => setAttendance(data.data))
+      .catch((err) => { if (!controller.signal.aborted) setError(errorMessage(err)); });
+    return () => controller.abort();
+  }, [path]);
+
+  async function manual(studentId) {
+    setBusy(true);
+    setError('');
+    try {
+      await api.post(path + '/manual', { student_id: studentId });
+      const { data } = await api.get(path);
+      setAttendance(data.data);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally { setBusy(false); }
+  }
+
+  return <>
+    {error && <p role="alert" className="text-red-700">{error}</p>}
+    {!items && !error && <p role="status">Đang tải danh sách…</p>}
+    {items?.length === 0 && <p>Lớp chưa có sinh viên.</p>}
+    {!!items?.length && <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+      <thead><tr>{['MSSV', 'Họ tên', 'Trạng thái', 'Ảnh', 'Thao tác'].map((label) =>
+        <th key={label} scope="col" className="p-2">{label}</th>)}</tr></thead>
+      <tbody>{items.map((item) => <tr key={item.id} className="border-t">
+        <td className="p-2">{item.studentCode}</td><td className="p-2">{item.fullName}</td>
+        <td className="p-2">{labels[item.status] ?? item.status}</td>
+        <td className="p-2">{item.photo_url ? <Photo path={item.photo_url} onOpen={setPhoto} /> : '—'}</td>
+        <td className="p-2">{item.studentId && item.status === 'pending' &&
+          <Button disabled={busy} onClick={() => manual(item.studentId)}>Điểm danh thủ công</Button>}</td>
+      </tr>)}</tbody>
+    </table></div>}
+    {photo && <Modal title="Ảnh điểm danh" onClose={() => setPhoto('')}>
+      <img src={photo} alt="Ảnh điểm danh" className="w-full" />
+    </Modal>}
+  </>;
+}

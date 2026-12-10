@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String        @id @default(uuid()) @db.Uuid
+  email       String        @unique @db.VarChar
+  fullName    String        @map("full_name") @db.VarChar
+  role        String        @db.VarChar
+  createdAt   DateTime      @default(now()) @map("created_at")
+  classes     Class[]
+  memberships ClassMember[]
+  attendance  Attendance[]
+  submissions Submission[]
+  materials   Material[]
+
+  @@map("users")
+}
+
+model Class {
+  id            String        @id @default(uuid()) @db.Uuid
+  teacherId     String        @map("teacher_id") @db.Uuid
+  name          String        @db.VarChar
+  subject       String        @db.VarChar
+  classCode     String        @unique @map("class_code") @db.VarChar(6)
+  totalSessions Int           @default(9) @map("total_sessions")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  teacher       User          @relation(fields: [teacherId], references: [id])
+  members       ClassMember[]
+  sessions      Session[]
+  assignments   Assignment[]
+  materials     Material[]
+
+  @@map("classes")
+}
+
+model ClassMember {
+  id          String    @id @default(uuid()) @db.Uuid
+  classId     String    @map("class_id") @db.Uuid
+  studentId   String?   @map("student_id") @db.Uuid
+  studentCode String    @map("student_code") @db.VarChar
+  dateOfBirth String?   @map("date_of_birth") @db.VarChar(32)
+  fullName    String    @map("full_name") @db.VarChar
+  email       String    @db.VarChar
+  joinedAt    DateTime? @map("joined_at")
+  class       Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student     User?     @relation(fields: [studentId], references: [id])
+
+  @@unique([classId, studentCode])
+  @@map("class_members")
+}
+
+model Session {
+  id           String       @id @default(uuid()) @db.Uuid
+  classId      String       @map("class_id") @db.Uuid
+  title        String       @db.VarChar
+  sessionDate  DateTime     @map("session_date") @db.Date
+  startTime    DateTime     @map("start_time") @db.Time
+  endTime      DateTime     @map("end_time") @db.Time
+  latitude     Decimal      @db.Decimal(10, 7)
+  longitude    Decimal      @db.Decimal(10, 7)
+  radiusMeters Int          @default(80) @map("radius_meters")
+  qrSecret     String       @map("qr_secret") @db.VarChar
+  openedAt     DateTime?    @map("opened_at")
+  status       String       @db.VarChar
+  createdAt    DateTime     @default(now()) @map("created_at")
+  class        Class        @relation(fields: [classId], references: [id], onDelete: Cascade)
+  attendance   Attendance[]
+
+  @@map("sessions")
+}
+
+model Attendance {
+  id             String   @id @default(uuid()) @db.Uuid
+  sessionId      String   @map("session_id") @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  checkedAt      DateTime @map("checked_at")
+  latitude       Decimal  @db.Decimal(10, 7)
+  longitude      Decimal  @db.Decimal(10, 7)
+  accuracyMeters Decimal  @map("accuracy_meters")
+  distanceMeters Decimal  @map("distance_meters")
+  ipAddress      String   @map("ip_address") @db.VarChar
+  photoUrl       String?  @map("photo_url") @db.VarChar
+  status         String   @db.VarChar
+  note           String
+  session        Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  student        User     @relation(fields: [studentId], references: [id])
+
+  @@unique([sessionId, studentId])
+  @@map("attendance")
+}
+
+model Assignment {
+  id          String       @id @default(uuid()) @db.Uuid
+  classId     String       @map("class_id") @db.Uuid
+  title       String       @db.VarChar
+  description String
+  deadline    DateTime
+  maxScore    Decimal      @default(10) @map("max_score")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  class       Class        @relation(fields: [classId], references: [id], onDelete: Cascade)
+  submissions Submission[]
+
+  @@map("assignments")
+}
+
+model Submission {
+  id           String     @id @default(uuid()) @db.Uuid
+  assignmentId String     @map("assignment_id") @db.Uuid
+  studentId    String     @map("student_id") @db.Uuid
+  fileUrl      String     @map("file_url") @db.VarChar
+  fileName     String     @map("file_name") @db.VarChar
+  submittedAt  DateTime   @default(now()) @map("submitted_at")
+  isLate       Boolean    @default(false) @map("is_late")
+  score        Decimal?
+  feedback     String?
+  gradedAt     DateTime?  @map("graded_at")
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student      User       @relation(fields: [studentId], references: [id])
+
+  @@unique([assignmentId, studentId])
+  @@map("submissions")
+}
+
+model Material {
+  id            String   @id @default(uuid()) @db.Uuid
+  classId       String   @map("class_id") @db.Uuid
+  uploadedBy    String   @map("uploaded_by") @db.Uuid
+  title         String   @db.VarChar
+  fileUrl       String   @map("file_url") @db.VarChar
+  fileName      String   @map("file_name") @db.VarChar
+  fileType      String   @map("file_type") @db.VarChar
+  fileSizeBytes BigInt   @map("file_size_bytes")
+  summary       String?
+  keyPoints     Json?    @map("key_points")
+  uploadedAt    DateTime @default(now()) @map("uploaded_at")
+  class         Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  uploader      User     @relation(fields: [uploadedBy], references: [id])
+
+  @@map("materials")
+}

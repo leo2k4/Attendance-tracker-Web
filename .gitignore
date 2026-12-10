@@ -1,0 +1,9 @@
+node_modules/
+server/uploads/attendance/
+server/uploads/submissions/
+server/uploads/materials/
+dist/
+.env
+.env.*
+!.env.example
+

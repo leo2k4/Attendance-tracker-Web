@@ -1,0 +1,31 @@
+import { Router } from 'express';
+import * as classes from '../controllers/classController.js';
+import { auth, requireRole } from '../middleware/auth.js';
+import { uploadRoster } from '../middleware/upload.js';
+import { createSession, listSessions } from '../controllers/sessionController.js';
+import { createAssignment, getMyGrades, listAssignments } from '../controllers/assignmentController.js';
+import multer from 'multer';
+import { listMaterials, uploadMaterial } from '../controllers/materialController.js';
+
+export const classRoutes = Router();
+const teacher = requireRole('teacher');
+const materialUpload = multer({ defParamCharset: 'utf8', limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 0 } }).single('file');
+
+classRoutes.use(auth);
+classRoutes.get('/:id/materials', listMaterials);
+classRoutes.post('/:id/materials', teacher, classes.requireClassOwner, materialUpload, uploadMaterial);
+classRoutes.get('/:id/grades', requireRole('student'), getMyGrades);
+classRoutes.get('/:id/assignments', listAssignments);
+classRoutes.post('/:id/assignments', teacher, classes.requireClassOwner, createAssignment);
+classRoutes.get('/', classes.listClasses);
+classRoutes.post('/', teacher, classes.createClass);
+classRoutes.post('/join', requireRole('student'), classes.joinClass);
+classRoutes.get('/:id/sessions', listSessions);
+classRoutes.post('/:id/sessions', teacher, createSession);
+classRoutes.get('/:id/members', teacher, classes.getMembers);
+classRoutes.get('/:id/stats', teacher, classes.requireClassOwner, classes.getClassStats);
+classRoutes.post('/:id/import/preview', teacher, classes.requireClassOwner, uploadRoster, classes.previewImport);
+classRoutes.post('/:id/import/confirm', teacher, classes.requireClassOwner, classes.confirmImport);
+classRoutes.get('/:id', classes.getClass);
+classRoutes.put('/:id', teacher, classes.updateClass);
+classRoutes.delete('/:id', teacher, classes.deleteClass);

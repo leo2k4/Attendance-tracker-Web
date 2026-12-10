@@ -1,0 +1,3 @@
+ALTER TABLE "materials"
+  ADD COLUMN IF NOT EXISTS "summary" TEXT,
+  ADD COLUMN IF NOT EXISTS "key_points" JSONB;
