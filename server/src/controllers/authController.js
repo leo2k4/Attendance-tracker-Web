@@ -2,7 +2,7 @@ import { OAuth2Client } from 'google-auth-library';
 import jwt from 'jsonwebtoken';
 import { env, missingAuthEnv } from '../config/env.js';
 import { prisma } from '../config/db.js';
-import { detectRole } from '../utils/detectRole.js';
+import { detectRole, TEST_TEACHER_EMAILS } from '../utils/detectRole.js';
 
 const google = new OAuth2Client();
 
@@ -26,9 +26,8 @@ export async function googleLogin(req, res) {
     throw Object.assign(new Error('Google chưa xác minh email này'), { status: 403 });
   }
   const email = profile.email.toLowerCase();
-  const isTestTeacher = email === env.testTeacherEmail
-    && email.endsWith('@gmail.com');
-  const role = isTestTeacher ? 'teacher' : detectRole(email);
+  const isTestTeacher = TEST_TEACHER_EMAILS.includes(email);
+  const role = detectRole(email);
   if (!isTestTeacher && profile.hd?.toLowerCase() !== 'ictu.edu.vn') {
     throw Object.assign(new Error('Cần dùng tài khoản Google Workspace ICTU'), { status: 403 });
   }
