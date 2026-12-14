@@ -26,14 +26,14 @@ function Grades({ id }) {
     {!result && !error && <p role="status">Đang tải bảng điểm…</p>}
     {result?.assignments.length === 0 && <p>Lớp chưa có bài tập.</p>}
     {!!result?.assignments.length && <div className="overflow-x-auto rounded-card border bg-white">
-      <table className="w-full text-left text-sm">
+      <table className="mobile-cards w-full text-left text-sm">
         <thead><tr>{['Bài tập', 'Điểm', 'Phản hồi', 'Trạng thái'].map((label) =>
           <th key={label} scope="col" className="whitespace-nowrap p-3">{label}</th>)}</tr></thead>
         <tbody>{result.assignments.map((row) => <tr key={row.id} className="border-t">
-          <td className="p-3"><Link className="text-primary" to={'/assignments/' + row.id}>{row.title}</Link></td>
-          <td className="whitespace-nowrap p-3">{row.score == null ? '—' : row.score + '/' + row.maxScore}</td>
-          <td className="min-w-36 whitespace-pre-wrap break-words p-3">{row.feedback || '—'}</td>
-          <td className="whitespace-nowrap p-3">{labels[row.status]}</td>
+          <td data-label="Bài tập" className="p-3"><Link className="text-primary" to={'/assignments/' + row.id}>{row.title}</Link></td>
+          <td data-label="Điểm" className="whitespace-nowrap p-3">{row.score == null ? '—' : row.score + '/' + row.maxScore}</td>
+          <td data-label="Phản hồi" className="min-w-36 whitespace-pre-wrap break-words p-3">{row.feedback || '—'}</td>
+          <td data-label="Trạng thái" className="whitespace-nowrap p-3">{labels[row.status]}</td>
         </tr>)}</tbody>
       </table>
     </div>}

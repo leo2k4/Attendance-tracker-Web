@@ -7,6 +7,7 @@ import ClassSessions from '../components/ClassSessions.jsx';
 import ClassStats from '../components/ClassStats.jsx';
 import ClassAssignments from '../components/ClassAssignments.jsx';
 import MaterialList from '../components/MaterialList.jsx';
+import Checkin from './Checkin.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { api, errorMessage } from '../services/api.js';
 
@@ -50,6 +51,7 @@ function ClassMembers({ id, teacher }) {
       <Link to={teacher ? '/teacher' : '/student'} className="text-sm font-medium text-primary">← {teacher ? 'Lớp tôi dạy' : 'Lớp đã tham gia'}</Link>
       <h1 className="mt-4 text-2xl font-semibold">{item?.name || 'Chi tiết lớp'}</h1>
       {item && <p className="mt-1 text-muted">{item.subject} · {item.classCode}</p>}
+      {!teacher && <Checkin compact />}
       {!teacher && item && <Link to={'/student/classes/' + id + '/grades'} className="mt-3 inline-block text-primary underline">Bảng điểm</Link>}
       <div role="tablist" aria-label="Chi tiết lớp" className="mt-6 border-b">
         {teacher && <><button type="button" id="members-tab" role="tab" aria-selected={!sessions && !stats && !assignments && !materials} aria-controls="members-panel"

@@ -10,9 +10,8 @@ const cameraErrors = {
   SecurityError: 'Camera bị chặn bởi chính sách của trình duyệt hoặc thiết bị.',
 };
 
-export default function Checkin() {
+export default function Checkin({ compact = false, onJoined }) {
   const [phase, setPhase] = useState('idle');
-  const [coords, setCoords] = useState(null);
   const [notice, setNotice] = useState(null);
   const [stream, setStream] = useState(null);
   const currentStream = useRef(null);
@@ -45,7 +44,6 @@ export default function Checkin() {
 
   async function start() {
     if (!window.isSecureContext) return fail('Camera và GPS cần HTTPS hoặc localhost.');
-    if (!navigator.geolocation) return fail('Thiết bị không hỗ trợ GPS.');
     if (!navigator.mediaDevices?.getUserMedia) return fail('Trình duyệt này không hỗ trợ mở camera.');
     const policy = document.permissionsPolicy ?? document.featurePolicy;
     if (policy?.allowsFeature('camera') === false) return fail(cameraErrors.SecurityError);
@@ -66,25 +64,45 @@ export default function Checkin() {
       if (request === attempt.current) fail(cameraErrors[error.name] ?? 'Không mở được camera. Hãy thử lại.');
       return;
     }
-    setPhase('gps');
-    navigator.geolocation.getCurrentPosition(({ coords: position }) => {
-      if (request !== attempt.current) return;
-      setCoords(position);
-      setPhase('scan');
-    }, (error) => {
-      if (request === attempt.current) fail(error.code === 1 ? 'Bạn chưa cấp quyền vị trí. Hãy bật quyền GPS rồi thử lại.'
-        : 'Không lấy được vị trí. Hãy bật GPS rồi thử lại.');
-    }, { enableHighAccuracy: true, timeout: 15000 });
+    setPhase('scan');
   }
 
   async function scan(text, photo) {
+    const raw = text.trim();
+    let classCode = raw;
     let payload;
-    try { payload = JSON.parse(text); } catch { return fail('Mã QR điểm danh không hợp lệ.'); }
-    if (!/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(payload?.session_id)
-        || !/^[a-f\d]{64}$/.test(payload?.qr_token)) return fail('Mã QR điểm danh không hợp lệ.');
-    setPhase('sending');
+    if (raw.startsWith('{')) {
+      try { payload = JSON.parse(raw); } catch { return fail('Mã QR không hợp lệ.'); }
+      classCode = payload?.class_code;
+    } else if (/^https?:\/\//i.test(raw)) {
+      try { classCode = new URL(raw).searchParams.get('join'); } catch { classCode = null; }
+    }
     stopCamera();
     setStream(null);
+    if (typeof classCode === 'string' && /^[a-z\d]{6}$/i.test(classCode)) {
+      setPhase('sending');
+      try {
+        const { data } = await api.post('/classes/join', { class_code: classCode.toUpperCase() });
+        onJoined?.(data.data);
+        setNotice({ message: 'Đã tham gia lớp ' + data.data.name });
+        setPhase('idle');
+      } catch (error) { fail(errorMessage(error)); }
+      return;
+    }
+    if (!/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(payload?.session_id)
+        || !/^[a-f\d]{64}$/.test(payload?.qr_token)) return fail('Mã QR điểm danh không hợp lệ.');
+    if (!navigator.geolocation) return fail('Thiết bị không hỗ trợ GPS.');
+    setPhase('gps');
+    const request = attempt.current;
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      if (request === attempt.current) sendCheckin(payload, photo, coords);
+    }, (error) => {
+      if (request === attempt.current) fail(error.code === 1 ? 'Bạn chưa cấp quyền vị trí.' : 'Không lấy được vị trí. Hãy thử lại.');
+    }, { enableHighAccuracy: true, timeout: 15000 });
+  }
+
+  async function sendCheckin(payload, photo, coords) {
+    setPhase('sending');
     const form = new FormData();
     form.append('qr_token', payload.qr_token);
     form.append('lat', coords.latitude);
@@ -99,11 +117,11 @@ export default function Checkin() {
   }
 
   return <section className="mx-auto max-w-lg space-y-4">
-    <h1 className="text-2xl font-semibold">Điểm danh</h1>
-    {phase === 'idle' && <Button onClick={start}>Quét mã điểm danh</Button>}
+    {!compact && <h1 className="text-2xl font-semibold">Quét QR</h1>}
+    {phase === 'idle' && <Button onClick={start}>Quét QR</Button>}
     {phase === 'camera' && <p role="status">Đang mở camera…</p>}
     {phase === 'gps' && <p role="status">Đang lấy vị trí…</p>}
-    {phase === 'sending' && <p role="status">Đang gửi điểm danh…</p>}
+    {phase === 'sending' && <p role="status">Đang xử lý mã QR…</p>}
     {phase === 'scan' && <>
       <p>Đưa mã QR của giảng viên vào khung hình.</p>
       <QRScanner stream={stream} onScan={scan} onError={fail} />

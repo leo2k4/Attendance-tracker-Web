@@ -1,4 +1,4 @@
-import { matchPath, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, matchPath, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext.jsx';
 import Button from './components/Button.jsx';
 import Login from './pages/Login.jsx';
@@ -33,8 +33,15 @@ function AppRoutes() {
     <>
       <header className="border-b bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <span className="font-semibold text-primary">Điểm danh ICTU</span>
-          <div className="flex flex-wrap items-center gap-3">
+          <Link className="inline-flex min-h-11 items-center font-semibold text-primary" to={home}>Điểm danh ICTU</Link>
+          <details key={location.pathname} className="relative sm:hidden">
+            <summary className="flex min-h-11 cursor-pointer items-center rounded-button border px-3" aria-label="Menu điều hướng">☰ Menu</summary>
+            <nav className="absolute right-0 z-30 mt-2 grid w-48 gap-2 rounded-card border bg-white p-3 shadow">
+              <Link className="inline-flex min-h-11 items-center text-primary" to={home}>Danh sách lớp</Link>
+              <Button onClick={logout}>Đăng xuất</Button>
+            </nav>
+          </details>
+          <div className="hidden flex-wrap items-center gap-3 sm:flex">
             <span className="break-all text-sm">{user.fullName}</span>
             <Button onClick={logout}>Đăng xuất</Button>
           </div>

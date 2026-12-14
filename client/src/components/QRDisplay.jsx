@@ -43,9 +43,9 @@ export default function QRDisplay({ sessionId }) {
   if (!qr) return <p role="status">Đang lấy mã QR…</p>;
   const clock = [Math.floor(seconds / 60), seconds % 60].map((value) => String(value).padStart(2, '0')).join(':');
   return (
-    <div className="mt-4 grid justify-items-center gap-3 rounded-card border bg-white p-4">
+    <div className="grid justify-items-center gap-3">
       <QRCodeSVG value={JSON.stringify({ session_id: sessionId, qr_token: qr })} size={240} marginSize={4}
-        className="h-auto max-w-full" title="Mã QR điểm danh" />
+        className="h-auto w-[min(80vw,62dvh,32rem)] rounded-card bg-white" title="Mã QR điểm danh" />
       <p role="timer" className="font-mono text-xl tabular-nums">{clock}</p>
     </div>
   );

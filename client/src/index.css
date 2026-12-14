@@ -13,3 +13,38 @@
     @apply mt-1 block w-full rounded-input border border-gray-400 bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary;
   }
 }
+
+@media (max-width: 639px) {
+  main button, main input, main select, dialog button {
+    min-height: 44px;
+  }
+  .mobile-cards, .mobile-cards tbody {
+    display: block;
+  }
+  .mobile-cards thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .mobile-cards tbody tr {
+    display: block;
+    margin-bottom: 0.75rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: white;
+  }
+  .mobile-cards td {
+    display: block;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .mobile-cards td[data-label]::before {
+    display: block;
+    color: #6b7280;
+    font-size: 12px;
+    content: attr(data-label);
+  }
+}

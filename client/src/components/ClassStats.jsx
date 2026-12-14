@@ -21,18 +21,18 @@ export default function ClassStats({ classId }) {
       <p>Đã mở {stats.sessions_opened}/{stats.total_sessions} buổi · Tỷ lệ trung bình {percent.format(stats.avg_attendance_rate)}</p>
       {stats.students.length === 0 ? <p>Lớp chưa có sinh viên.</p> : (
         <div className="overflow-x-auto rounded-card border bg-white">
-          <table className="w-full text-left text-sm">
+          <table className="mobile-cards w-full text-left text-sm">
             <thead><tr>{['MSSV', 'Họ tên', 'Đã điểm danh', 'Vắng', 'Tỷ lệ'].map((label) =>
               <th key={label} scope="col" className="whitespace-nowrap p-3">{label}</th>)}</tr></thead>
             <tbody>{stats.students.map((student) => {
               const color = student.rate >= 0.8 ? 'bg-green-600' : student.rate >= 0.5 ? 'bg-orange-500' : 'bg-red-600';
               return (
                 <tr key={student.id} className="border-t">
-                  <td className="p-3">{student.student_code}</td>
-                  <td className="p-3">{student.full_name}</td>
-                  <td className="p-3">{student.attended}</td>
-                  <td className="p-3">{student.absent}</td>
-                  <td className="min-w-36 p-3">
+                  <td data-label="MSSV" className="p-3">{student.student_code}</td>
+                  <td data-label="Họ tên" className="p-3">{student.full_name}</td>
+                  <td data-label="Đã điểm danh" className="p-3">{student.attended}</td>
+                  <td data-label="Vắng" className="p-3">{student.absent}</td>
+                  <td data-label="Tỷ lệ" className="min-w-36 p-3">
                     {percent.format(student.rate)}
                     <div aria-hidden="true" className="mt-1 h-2 overflow-hidden rounded-full bg-gray-200">
                       <div className={'h-full ' + color} style={{ width: student.rate * 100 + '%' }} />

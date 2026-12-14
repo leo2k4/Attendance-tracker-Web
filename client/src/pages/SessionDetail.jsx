@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Button from '../components/Button.jsx';
 import QRDisplay from '../components/QRDisplay.jsx';
@@ -15,6 +15,7 @@ function SessionView({ id }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [attendance, setAttendance] = useState(false);
+  const qrDialog = useRef(null);
   const path = '/sessions/' + id;
 
   useEffect(() => {
@@ -37,6 +38,23 @@ function SessionView({ id }) {
     }
   }
 
+  async function showQr() {
+    setAttendance(true);
+    if (item.status !== 'open') {
+      setBusy(true);
+      setError('');
+      try {
+        const { data } = await api.post(path + '/open');
+        setItem((current) => ({ ...current, ...data.data }));
+      } catch (err) {
+        setError(errorMessage(err));
+        return;
+      } finally { setBusy(false); }
+    }
+    qrDialog.current?.showModal();
+  }
+  const [presenting, setPresenting] = useState(false);
+
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <Link className="text-primary" to={item ? '/teacher/classes/' + item.classId + '?tab=sessions' : '/teacher'}>← Quay lại</Link>
@@ -47,14 +65,19 @@ function SessionView({ id }) {
           <h1 className="text-2xl font-semibold">{item.title}</h1>
           <p>{item.sessionDate.slice(0, 10)} · {item.periodTime.start}–{item.periodTime.end}</p>
           <p>Tọa độ {item.latitude}, {item.longitude} · Bán kính {item.radiusMeters} m</p>
-          <div role="tablist" aria-label="Buổi học" className="flex gap-4 border-b">
-            <button role="tab" aria-selected={!attendance} onClick={() => setAttendance(false)}>Mã QR</button>
-            <button role="tab" aria-selected={attendance} onClick={() => setAttendance(true)}>Điểm danh</button>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={busy} onClick={async () => { await showQr(); setPresenting(Boolean(qrDialog.current?.open)); }}>Điểm danh</Button>
+            <Button onClick={() => setAttendance((value) => !value)} aria-expanded={attendance}>Danh sách điểm danh</Button>
+            {item.status === 'open' && <Button disabled={busy} onClick={toggle}>Đóng điểm danh</Button>}
           </div>
-          {attendance ? <AttendanceTable sessionId={id} /> : <>
-          <Button disabled={busy} onClick={toggle}>{item.status === 'open' ? 'Đóng điểm danh' : 'Mở điểm danh'}</Button>
-          {item.status === 'open' && <QRDisplay sessionId={id} />}
-          </>}
+          {attendance && <AttendanceTable sessionId={id} />}
+          <dialog ref={qrDialog} onClose={() => setPresenting(false)} aria-label="Mã QR điểm danh"
+            className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-auto bg-slate-950 p-4 text-white backdrop:bg-slate-950">
+            <div className="flex min-h-full flex-col">
+              <Button className="self-end" onClick={() => qrDialog.current.close()}>Đóng</Button>
+              <div className="grid flex-1 place-items-center py-2">{presenting && <QRDisplay sessionId={id} />}</div>
+            </div>
+          </dialog>
         </>
       )}
     </div>

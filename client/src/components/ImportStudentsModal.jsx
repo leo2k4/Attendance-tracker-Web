@@ -69,14 +69,14 @@ export default function ImportStudentsModal({ classId, onClose, onImported }) {
                 ))}
               </div>
               <div className="overflow-x-auto rounded-card border">
-                <table className="w-full text-left text-sm">
+                <table className="mobile-cards w-full text-left text-sm">
                   <caption className="p-2 text-left font-medium">Dòng mẫu</caption>
                   <thead className="bg-background">
                     <tr>{fields.map(({ key, label }) => <th className="whitespace-nowrap p-2" scope="col" key={key}>{label}</th>)}</tr>
                   </thead>
                   <tbody>{preview.sample_rows.map((row, rowIndex) => (
                     <tr className="border-t" key={rowIndex}>
-                      {fields.map(({ key }) => <td className="p-2" key={key}>{row[mapping[key]] || (key === 'email' && row[mapping.student_code]?.trim() ? `${row[mapping.student_code].trim().toLowerCase()}@ictu.edu.vn` : '—')}</td>)}
+                      {fields.map(({ key, label }) => <td data-label={label} className="p-2" key={key}>{row[mapping[key]] || (key === 'email' && row[mapping.student_code]?.trim() ? `${row[mapping.student_code].trim().toLowerCase()}@ictu.edu.vn` : '—')}</td>)}
                     </tr>
                   ))}</tbody>
                 </table>

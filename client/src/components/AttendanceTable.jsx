@@ -3,8 +3,8 @@ import { api, errorMessage } from '../services/api.js';
 import Modal from './Modal.jsx';
 import Button from './Button.jsx';
 
-const labels = { present: 'Có mặt', pending: 'Chưa điểm danh', manual: 'Thủ công',
-  absent: 'Vắng', late: 'Đi trễ', no_photo: 'Thiếu ảnh' };
+const labels = { present: 'Đã điểm danh', pending: 'Chưa điểm danh', manual: 'Đã điểm danh (thủ công)',
+  absent: 'Chưa điểm danh (vắng)', late: 'Đã điểm danh (đi trễ)', no_photo: 'Đã điểm danh (thiếu ảnh)' };
 
 function Photo({ path, onOpen }) {
   const [url, setUrl] = useState('');
@@ -34,10 +34,23 @@ export default function AttendanceTable({ sessionId }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    api.get(path, { signal: controller.signal }).then(({ data }) => setAttendance(data.data))
-      .catch((err) => { if (!controller.signal.aborted) setError(errorMessage(err)); });
-    return () => controller.abort();
-  }, [path]);
+    let timer;
+    async function refresh() {
+      try {
+        const { data } = await api.get(path, { signal: controller.signal });
+        if (!controller.signal.aborted) {
+          setAttendance(data.data);
+          setError('');
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) setError(errorMessage(err));
+      } finally {
+        if (!controller.signal.aborted) timer = setTimeout(refresh, 7000);
+      }
+    }
+    if (!busy) refresh();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [path, busy]);
 
   async function manual(studentId) {
     setBusy(true);
@@ -55,14 +68,15 @@ export default function AttendanceTable({ sessionId }) {
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {!items && !error && <p role="status">Đang tải danh sách…</p>}
     {items?.length === 0 && <p>Lớp chưa có sinh viên.</p>}
-    {!!items?.length && <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-      <thead><tr>{['MSSV', 'Họ tên', 'Trạng thái', 'Ảnh', 'Thao tác'].map((label) =>
+    {!!items?.length && <div className="overflow-x-auto"><table className="mobile-cards w-full text-left text-sm">
+      <thead><tr>{['MSSV', 'Họ tên', 'Trạng thái', 'Giờ điểm danh', 'Ảnh', 'Thao tác'].map((label) =>
         <th key={label} scope="col" className="p-2">{label}</th>)}</tr></thead>
       <tbody>{items.map((item) => <tr key={item.id} className="border-t">
-        <td className="p-2">{item.studentCode}</td><td className="p-2">{item.fullName}</td>
-        <td className="p-2">{labels[item.status] ?? item.status}</td>
-        <td className="p-2">{item.photo_url ? <Photo path={item.photo_url} onOpen={setPhoto} /> : '—'}</td>
-        <td className="p-2">{item.studentId && item.status === 'pending' &&
+        <td data-label="MSSV" className="p-2">{item.studentCode}</td><td data-label="Họ tên" className="p-2">{item.fullName}</td>
+        <td data-label="Trạng thái" className="p-2">{labels[item.status] ?? item.status}</td>
+        <td data-label="Giờ điểm danh" className="p-2">{item.checked_at ? new Date(item.checked_at).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—'}</td>
+        <td data-label="Ảnh" className="p-2">{item.photo_url ? <Photo path={item.photo_url} onOpen={setPhoto} /> : '—'}</td>
+        <td className="p-2">{item.studentId && ['pending', 'absent'].includes(item.status) &&
           <Button disabled={busy} onClick={() => manual(item.studentId)}>Điểm danh thủ công</Button>}</td>
       </tr>)}</tbody>
     </table></div>}

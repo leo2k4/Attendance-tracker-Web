@@ -2,7 +2,8 @@ import axios from 'axios';
 
 export const sessionKey = 'ictu.session';
 export const sessionExpired = 'ictu-session-expired';
-export const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api' });
+const apiUrl = (import.meta.env.VITE_API_URL?.trim() || 'http://localhost:3000').replace(/\/+$/, '');
+export const api = axios.create({ baseURL: apiUrl.endsWith('/api') ? apiUrl : apiUrl + '/api' });
 
 export function readSession() {
   try {
