@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Modal from './Modal.jsx';
 import { Link } from 'react-router-dom';
 import Button from './Button.jsx';
+import { facultyLabel } from '../constants/faculties.js';
 
 export default function ClassCard({ item, onEdit, onDelete }) {
   const [showCode, setShowCode] = useState(false);
@@ -10,7 +11,8 @@ export default function ClassCard({ item, onEdit, onDelete }) {
   joinUrl.searchParams.set('join', item.classCode);
   return (
     <article className="min-w-0 rounded-card border bg-surface p-5">
-      <h2 className="break-words text-lg font-semibold text-primary">{item.faculty ? 'Khoa ' + item.faculty + ' — Lớp ' : ''}{item.name}</h2>
+      <h3 className="break-words text-lg font-semibold text-primary">{item.name}</h3>
+      <p className="break-words text-sm">{facultyLabel(item.faculty)}</p>
       <p className="mb-3 break-words text-muted">{item.subject}</p>
       <p>Mã lớp <strong className="font-mono tracking-wider">{item.classCode}</strong></p>
       <p>{item.totalSessions} buổi</p>

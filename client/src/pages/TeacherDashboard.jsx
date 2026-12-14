@@ -3,6 +3,8 @@ import Button from '../components/Button.jsx';
 import ClassCard from '../components/ClassCard.jsx';
 import Modal from '../components/Modal.jsx';
 import Toast from '../components/Toast.jsx';
+import ChatBox from '../components/ChatBox.jsx';
+import { faculties, facultyLabel } from '../constants/faculties.js';
 import { api, errorMessage } from '../services/api.js';
 
 export default function TeacherDashboard() {
@@ -12,6 +14,18 @@ export default function TeacherDashboard() {
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState(null);
   const [loadError, setLoadError] = useState('');
+  const [filter, setFilter] = useState('');
+  const [facultyChoice, setFacultyChoice] = useState('');
+
+  const groups = new Map();
+  for (const item of items ?? []) {
+    const faculty = item.faculty?.trim() || '';
+    if (!groups.has(faculty)) groups.set(faculty, []);
+    groups.get(faculty).push(item);
+  }
+  const facultyOptions = [...new Set([
+    ...faculties, ...groups.keys(), ...(filter ? [filter.slice('faculty:'.length)] : []),
+  ])];
 
   useEffect(() => {
     const controller = new AbortController();
@@ -22,6 +36,8 @@ export default function TeacherDashboard() {
 
   function open(mode, item) {
     setFormError('');
+    const faculty = item?.faculty?.trim();
+    setFacultyChoice(mode === 'create' ? faculties[0] : faculties.includes(faculty) ? faculty : 'Khác');
     setDialog({ mode, item });
   }
 
@@ -36,9 +52,13 @@ export default function TeacherDashboard() {
         await api.delete(`/classes/${item.id}`);
         setItems((current) => current.filter((entry) => entry.id !== item.id));
       } else {
-        const payload = { name: form.get('name'), subject: form.get('subject'), faculty: form.get('faculty'), total_sessions: Number(form.get('count')) };
+        const faculty = facultyChoice === 'Khác' ? form.get('customFaculty').trim() : facultyChoice;
+        const payload = { name: form.get('name'), subject: form.get('subject'), faculty, total_sessions: Number(form.get('count')) };
         const { data } = mode === 'edit' ? await api.put(`/classes/${item.id}`, payload) : await api.post('/classes', payload);
-        setItems((current) => mode === 'edit' ? current.map((entry) => entry.id === item.id ? data.data : entry) : [data.data, ...current]);
+        setItems((current) => mode === 'edit'
+          ? current.map((entry) => entry.id === item.id ? { ...entry, ...data.data } : entry)
+          : [{ _count: { members: 0 }, ...data.data }, ...current]);
+        if (filter && filter !== 'faculty:' + faculty) setFilter('');
       }
       setNotice({ message: { delete: 'Đã xóa lớp', edit: 'Đã cập nhật lớp', create: 'Đã tạo lớp' }[mode] });
       setDialog(null);
@@ -58,8 +78,21 @@ export default function TeacherDashboard() {
       </div>
       {!items && <p role={loadError ? 'alert' : 'status'}>{loadError || 'Đang tải danh sách lớp…'}</p>}
       {items?.length === 0 && <p className="text-muted">Bạn chưa tạo lớp nào.</p>}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {items?.map((item) => <ClassCard key={item.id} item={item} onEdit={() => open('edit', item)} onDelete={() => open('delete', item)} />)}
+      <label className="mb-6 block max-w-sm">Lọc theo khoa
+        <select className="field" value={filter} onChange={(event) => setFilter(event.target.value)}>
+          <option value="">Tất cả</option>
+          {facultyOptions.map((faculty) => <option key={faculty} value={'faculty:' + faculty}>{facultyLabel(faculty)}</option>)}
+        </select>
+      </label>
+      {filter && !groups.has(filter.slice('faculty:'.length)) && <p className="text-muted">Khoa này chưa có lớp.</p>}
+      <div className="space-y-8">
+        {facultyOptions.filter((faculty) => groups.has(faculty) && (!filter || filter === 'faculty:' + faculty))
+          .map((faculty) => <section key={faculty} className="space-y-3">
+            <h2 className="break-words text-lg font-semibold">{facultyLabel(faculty)}</h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {groups.get(faculty).map((item) => <ClassCard key={item.id} item={item} onEdit={() => open('edit', item)} onDelete={() => open('delete', item)} />)}
+            </div>
+          </section>)}
       </div>
       {dialog && (
         <Modal title={{ create: 'Tạo lớp', edit: 'Chỉnh sửa lớp', delete: 'Xóa lớp' }[dialog.mode]} onClose={() => { if (!busy) setDialog(null); }}>
@@ -68,11 +101,13 @@ export default function TeacherDashboard() {
               <>
                 <label>Tên lớp<input className="field" name="name" required maxLength={200} defaultValue={dialog.item?.name} /></label>
                 <label>Môn học<input className="field" name="subject" required maxLength={200} defaultValue={dialog.item?.subject} /></label>
-                <label>Khoa<select className="field" name="faculty" defaultValue={dialog.item?.faculty ?? ''}>
-                  <option value="">Chưa chọn khoa</option>
-                  {[...new Set(['CNTT', 'Điện tử', 'Kinh tế', 'Khác', dialog.item?.faculty].filter(Boolean))]
-                    .map((faculty) => <option key={faculty}>{faculty}</option>)}
+                <label>Khoa<select className="field" value={facultyChoice} onChange={(event) => setFacultyChoice(event.target.value)}>
+                  {[...faculties, 'Khác'].map((faculty) => <option key={faculty}>{faculty}</option>)}
                 </select></label>
+                {facultyChoice === 'Khác' && <label>Tên khoa
+                  <input className="field" name="customFaculty" maxLength={100}
+                    defaultValue={faculties.includes(dialog.item?.faculty?.trim()) ? '' : dialog.item?.faculty ?? ''} />
+                </label>}
                 <label>Số buổi<input className="field" name="count" type="number" required min={1} max={2147483647} defaultValue={dialog.item?.totalSessions ?? 9} /></label>
               </>
             )}
@@ -85,4 +120,3 @@ export default function TeacherDashboard() {
     </>
   );
 }
-import ChatBox from '../components/ChatBox.jsx';
