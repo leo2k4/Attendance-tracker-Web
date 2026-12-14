@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import Button from '../components/Button.jsx';
 import QRDisplay from '../components/QRDisplay.jsx';
 import AttendanceTable from '../components/AttendanceTable.jsx';
+import { sessionShifts } from '../services/sessionShifts.js';
 import { api, errorMessage } from '../services/api.js';
 
 export default function SessionDetail() {
@@ -17,6 +18,8 @@ function SessionView({ id }) {
   const [attendance, setAttendance] = useState(false);
   const qrDialog = useRef(null);
   const path = '/sessions/' + id;
+  const start = item?.periodTime.start;
+  const shift = sessionShifts.find((entry) => start >= entry.start && start < entry.end);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -51,7 +54,10 @@ function SessionView({ id }) {
         return;
       } finally { setBusy(false); }
     }
-    qrDialog.current?.showModal();
+    if (qrDialog.current && !qrDialog.current.open) {
+      qrDialog.current.showModal();
+      setPresenting(true);
+    }
   }
   const [presenting, setPresenting] = useState(false);
 
@@ -63,10 +69,10 @@ function SessionView({ id }) {
       {item && (
         <>
           <h1 className="text-2xl font-semibold">{item.title}</h1>
-          <p>{item.sessionDate.slice(0, 10)} · {item.periodTime.start}–{item.periodTime.end}</p>
+          <p>{item.sessionDate.slice(0, 10)} · {shift && shift.label + ', '}{start}–{item.periodTime.end}</p>
           <p>Tọa độ {item.latitude}, {item.longitude} · Bán kính {item.radiusMeters} m</p>
           <div className="flex flex-wrap gap-2">
-            <Button disabled={busy} onClick={async () => { await showQr(); setPresenting(Boolean(qrDialog.current?.open)); }}>Điểm danh</Button>
+            <Button disabled={busy} onClick={showQr}>Điểm danh</Button>
             <Button onClick={() => setAttendance((value) => !value)} aria-expanded={attendance}>Danh sách điểm danh</Button>
             {item.status === 'open' && <Button disabled={busy} onClick={toggle}>Đóng điểm danh</Button>}
           </div>

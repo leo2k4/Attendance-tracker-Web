@@ -27,7 +27,12 @@ async function accessibleClass(req) {
 
 export async function createSession(req, res) {
   const classId = await accessibleClass(req);
-  const { title, session_date, start_time, end_time, lat, lng, radius_meters = 80 } = req.body ?? {};
+  const { title, session_date, start_time, end_time, lat, lng, latitude = lat, longitude = lng,
+    radius_meters = 80 } = req.body ?? {};
+  if (!Number.isFinite(latitude) || Math.abs(latitude) > 90
+      || !Number.isFinite(longitude) || Math.abs(longitude) > 180) {
+    throw fail(400, 'Cần cung cấp vĩ độ và kinh độ hợp lệ cho buổi học');
+  }
   const date = typeof session_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(session_date)
     ? new Date(session_date + 'T00:00:00Z') : new Date(NaN);
   const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
@@ -39,14 +44,13 @@ export async function createSession(req, res) {
   const asTime = (time) => new Date('1970-01-01T' + (time.length === 5 ? time + ':00' : time) + 'Z');
   const startTime = asTime(start_time);
   const endTime = asTime(end_time);
-  if (endTime <= startTime || !Number.isFinite(lat) || Math.abs(lat) > 90
-      || !Number.isFinite(lng) || Math.abs(lng) > 180
+  if (endTime <= startTime
       || !Number.isInteger(radius_meters) || radius_meters < 1 || radius_meters > 2147483647) {
-    throw fail(400, 'Giờ kết thúc, tọa độ hoặc bán kính không hợp lệ');
+    throw fail(400, 'Giờ kết thúc hoặc bán kính không hợp lệ');
   }
   const data = await prisma.session.create({
-    data: { classId, title: title.trim(), sessionDate: date, startTime, endTime, latitude: lat,
-      longitude: lng, radiusMeters: radius_meters, qrSecret: randomBytes(32).toString('hex'), status: 'closed' },
+    data: { classId, title: title.trim(), sessionDate: date, startTime, endTime, latitude,
+      longitude, radiusMeters: radius_meters, qrSecret: randomBytes(32).toString('hex'), status: 'closed' },
     select: publicFields,
   });
   res.status(201).json({ success: true, data });
