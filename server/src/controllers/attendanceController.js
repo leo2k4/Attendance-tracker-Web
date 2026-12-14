@@ -33,7 +33,14 @@ export async function checkin(req, res) {
     throw fail(400, 'Dữ liệu GPS không hợp lệ');
   }
   const distance = distanceMeters(latitude, longitude, Number(session.latitude), Number(session.longitude));
-  if (distance > session.radiusMeters) throw fail(400, 'Bạn không ở trong phạm vi lớp học');
+  if (process.env.CHECKIN_DEBUG === 'true') {
+    console.debug('Check-in GPS', { latitude, longitude, classLatitude: Number(session.latitude),
+      classLongitude: Number(session.longitude), distanceMeters: distance });
+  }
+  if (distance > session.radiusMeters) {
+    throw Object.assign(fail(400, `Bạn đang ở ngoài phạm vi lớp học (cách ${distance} mét, bán kính cho phép ${session.radiusMeters}m)`),
+      { data: { distance_meters: distance, radius_meters: session.radiusMeters } });
+  }
   const key = { sessionId: session.id, studentId: req.user.id };
   if (await prisma.attendance.findUnique({ where: { sessionId_studentId: key } })) {
     throw fail(400, 'Bạn đã điểm danh');
@@ -95,7 +102,7 @@ export async function manualAttendance(req, res) {
     where: { sessionId_studentId: key },
     create: { ...key, checkedAt, status: 'manual', note: '', ipAddress: req.ip ?? '',
       latitude: session.latitude, longitude: session.longitude, accuracyMeters: 0, distanceMeters: 0 },
-    update: { status: 'manual', checkedAt },
+    update: { status: 'manual' },
   });
   res.json({ success: true });
 }

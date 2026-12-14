@@ -1,5 +1,13 @@
 # Hệ thống điểm danh thông minh ICTU
 
+## Lưu trữ tệp
+
+- Multer nhận tệp vào bộ nhớ. Backend ghi ảnh điểm danh vào `server/uploads/attendance/` và tài liệu vào `server/uploads/materials/`. Production dùng ổ đĩa gắn tại thư mục uploads để giữ tệp qua các lần deploy.
+- Backend dọn ảnh có thời điểm điểm danh quá 7 ngày khi khởi động và chạy lại sau mỗi 24 giờ. Sau khi xóa ảnh hoặc xác nhận tệp đã mất, backend đặt `photo_url` thành null. Lịch sử điểm danh vẫn được lưu.
+- `STORAGE_PROVIDER=local` là mặc định cho tài liệu. Muốn dùng `cloudinary` hoặc `s3`, triển khai thao tác ghi, đọc và xóa trong `storageService.js` trước khi đổi biến này. Các API tải xuống và tóm tắt dùng cùng service.
+- `CHECKIN_DEBUG=true` bật log tọa độ và khoảng cách để chẩn đoán. Tắt sau khi kiểm tra.
+- Trước khi chạy backend mới trên database hiện có, chạy `npx prisma db push` trong `server/` để thêm cột `faculty` tùy chọn và cập nhật Prisma Client.
+
 Dùng Node.js 22.12 trở lên và một database PostgreSQL. Mở hai terminal tại thư mục gốc.
 
 **Server**

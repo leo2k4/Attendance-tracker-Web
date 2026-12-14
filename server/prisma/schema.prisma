@@ -27,6 +27,7 @@ model Class {
   teacherId     String        @map("teacher_id") @db.Uuid
   name          String        @db.VarChar
   subject       String        @db.VarChar
+  faculty       String?       @db.VarChar(100)
   classCode     String        @unique @map("class_code") @db.VarChar(6)
   totalSessions Int           @default(9) @map("total_sessions")
   createdAt     DateTime      @default(now()) @map("created_at")

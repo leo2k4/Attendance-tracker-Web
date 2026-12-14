@@ -36,7 +36,7 @@ export default function TeacherDashboard() {
         await api.delete(`/classes/${item.id}`);
         setItems((current) => current.filter((entry) => entry.id !== item.id));
       } else {
-        const payload = { name: form.get('name'), subject: form.get('subject'), total_sessions: Number(form.get('count')) };
+        const payload = { name: form.get('name'), subject: form.get('subject'), faculty: form.get('faculty'), total_sessions: Number(form.get('count')) };
         const { data } = mode === 'edit' ? await api.put(`/classes/${item.id}`, payload) : await api.post('/classes', payload);
         setItems((current) => mode === 'edit' ? current.map((entry) => entry.id === item.id ? data.data : entry) : [data.data, ...current]);
       }
@@ -68,6 +68,11 @@ export default function TeacherDashboard() {
               <>
                 <label>Tên lớp<input className="field" name="name" required maxLength={200} defaultValue={dialog.item?.name} /></label>
                 <label>Môn học<input className="field" name="subject" required maxLength={200} defaultValue={dialog.item?.subject} /></label>
+                <label>Khoa<select className="field" name="faculty" defaultValue={dialog.item?.faculty ?? ''}>
+                  <option value="">Chưa chọn khoa</option>
+                  {[...new Set(['CNTT', 'Điện tử', 'Kinh tế', 'Khác', dialog.item?.faculty].filter(Boolean))]
+                    .map((faculty) => <option key={faculty}>{faculty}</option>)}
+                </select></label>
                 <label>Số buổi<input className="field" name="count" type="number" required min={1} max={2147483647} defaultValue={dialog.item?.totalSessions ?? 9} /></label>
               </>
             )}

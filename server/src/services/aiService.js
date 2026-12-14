@@ -10,7 +10,7 @@ export function supportsSummary(type, name) {
 }
 
 async function contentPart(path, type, name) {
-  const buffer = await readFile(path);
+  const buffer = Buffer.isBuffer(path) ? path : await readFile(path);
   if (type === 'pdf') return { inlineData: { mimeType: 'application/pdf', data: buffer.toString('base64') } };
   let text;
   if (type === 'word') {

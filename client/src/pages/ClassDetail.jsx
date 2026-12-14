@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import Button from '../components/Button.jsx';
 import ImportStudentsModal from '../components/ImportStudentsModal.jsx';
 import MembersTable from '../components/MembersTable.jsx';
+import MemberModal from '../components/MemberModal.jsx';
 import ClassSessions from '../components/ClassSessions.jsx';
 import ClassStats from '../components/ClassStats.jsx';
 import ClassAssignments from '../components/ClassAssignments.jsx';
@@ -28,6 +29,7 @@ function ClassMembers({ id, teacher }) {
   const [importOpen, setImportOpen] = useState(false);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
+  const [memberDialog, setMemberDialog] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -70,10 +72,12 @@ function ClassMembers({ id, teacher }) {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p>{members.length} sinh viên</p>
             <Button onClick={() => setImportOpen(true)}>Nhập danh sách</Button>
+            <Button onClick={() => setMemberDialog({})}>Thêm học sinh</Button>
           </div>
         )}
         {error && <p role="alert" className="mb-4 text-red-700">{error}</p>}
-        {members ? <MembersTable members={members} /> : !error && <p role="status">Đang tải danh sách…</p>}
+        {members ? <MembersTable members={members} onEdit={setMemberDialog}
+          onDelete={(member) => setMemberDialog({ ...member, remove: true })} /> : !error && <p role="status">Đang tải danh sách…</p>}
       </section>
       <section hidden={!sessions} id="sessions-panel" role="tabpanel" aria-labelledby="sessions-tab" className="mt-4">
         {teacher && sessions && <ClassSessions classId={id} />}
@@ -85,6 +89,8 @@ function ClassMembers({ id, teacher }) {
         {assignments && <ClassAssignments classId={id} teacher={teacher} />}
       </section>
       {importOpen && <ImportStudentsModal classId={id} onClose={() => setImportOpen(false)} onImported={() => setRevision((current) => current + 1)} />}
+      {memberDialog && <MemberModal classId={id} member={memberDialog} onClose={() => setMemberDialog(null)}
+        onSaved={() => { setMemberDialog(null); setRevision((current) => current + 1); }} />}
       <section hidden={!materials} id="materials-panel" role="tabpanel" aria-labelledby="materials-tab" className="mt-4">
         {materials && <MaterialList classId={id} teacher={teacher} />}
       </section>

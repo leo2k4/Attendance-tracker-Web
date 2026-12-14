@@ -10,6 +10,10 @@ function fail(status, message) {
 
 function classData(body, updating = false) {
   const data = {};
+  if (body.faculty !== undefined) {
+    if (typeof body.faculty !== 'string' || body.faculty.trim().length > 100) throw fail(400, 'Khoa không hợp lệ');
+    data.faculty = body.faculty.trim() || null;
+  }
   for (const field of ['name', 'subject']) {
     if (updating && body[field] === undefined) continue;
     if (typeof body[field] !== 'string' || !body[field].trim() || body[field].trim().length > 200) {
@@ -51,6 +55,37 @@ export async function requireClassOwner(req, _res, next) {
   if (!item) throw fail(404, 'Không tìm thấy lớp');
   req.rosterClassId = id;
   next();
+}
+
+function memberWhere(req) {
+  const id = req.params.memberId;
+  if (!/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(id)) throw fail(400, 'ID thành viên không hợp lệ');
+  return { id, classId: req.rosterClassId };
+}
+
+export async function saveMember(req, res) {
+  const { studentCode, fullName, email } = req.body ?? {};
+  if (typeof studentCode !== 'string' || !studentCodePattern.test(studentCode.trim()) ||
+      typeof fullName !== 'string' || !fullName.trim() || fullName.trim().length > 200 ||
+      typeof email !== 'string' || email.trim().length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    throw fail(400, 'MSSV, họ tên hoặc email không hợp lệ');
+  }
+  const data = { studentCode: studentCode.trim().toLowerCase(), fullName: fullName.trim(), email: email.trim().toLowerCase() };
+  try {
+    const row = req.params.memberId
+      ? await prisma.classMember.update({ where: memberWhere(req), data })
+      : await prisma.classMember.create({ data: { ...data, classId: req.rosterClassId } });
+    res.status(req.params.memberId ? 200 : 201).json({ success: true, data: row });
+  } catch (error) {
+    if (error.code === 'P2002') throw fail(409, 'MSSV đã tồn tại trong lớp');
+    throw error;
+  }
+}
+
+export async function deleteMember(req, res) {
+  // Thu hồi quyền thành viên, giữ lịch sử điểm danh và bài nộp theo tài khoản.
+  await prisma.classMember.delete({ where: memberWhere(req) });
+  res.json({ success: true });
 }
 
 export function previewImport(req, res) {
@@ -160,7 +195,8 @@ export async function createClass(req, res) {
 }
 
 export async function listClasses(req, res) {
-  const items = await prisma.class.findMany({ where: visibleTo(req.user), orderBy: { createdAt: 'desc' } });
+  const items = await prisma.class.findMany({ where: visibleTo(req.user), orderBy: { createdAt: 'desc' },
+    include: { _count: { select: { members: true } } } });
   res.json({ success: true, data: items });
 }
 

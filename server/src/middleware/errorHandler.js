@@ -15,5 +15,5 @@ export function errorHandler(error, req, res, next) {
   const status = error.status ?? 500;
   if (status >= 500) console.error(error);
   const message = status === 500 ? 'Lỗi máy chủ' : error.message;
-  return res.status(status).json({ success: false, message });
+  return res.status(status).json({ success: false, message, ...(status === 400 && error.data && { data: error.data }) });
 }

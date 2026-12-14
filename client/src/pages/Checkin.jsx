@@ -97,8 +97,13 @@ export default function Checkin({ compact = false, onJoined }) {
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       if (request === attempt.current) sendCheckin(payload, photo, coords);
     }, (error) => {
-      if (request === attempt.current) fail(error.code === 1 ? 'Bạn chưa cấp quyền vị trí.' : 'Không lấy được vị trí. Hãy thử lại.');
-    }, { enableHighAccuracy: true, timeout: 15000 });
+      const messages = {
+        1: 'Trình duyệt chưa được cấp quyền vị trí',
+        2: 'Không thể xác định vị trí, vui lòng thử lại',
+        3: 'Lấy vị trí quá thời gian, vui lòng thử lại',
+      };
+      if (request === attempt.current) fail(messages[error.code] ?? messages[2]);
+    }, { enableHighAccuracy: true, timeout: 20000 });
   }
 
   async function sendCheckin(payload, photo, coords) {
