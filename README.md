@@ -2,9 +2,9 @@
 
 ## Lưu trữ tệp
 
-- Multer nhận tệp vào bộ nhớ. Backend ghi ảnh điểm danh vào `server/uploads/attendance/` và tài liệu vào `server/uploads/materials/`. Production dùng ổ đĩa gắn tại thư mục uploads để giữ tệp qua các lần deploy.
+- Multer nhận tệp vào bộ nhớ. Backend lưu ảnh, tài liệu, tệp đính kèm và bài nộp trong `server/uploads/` khi phát triển local. Khi có `CLOUDINARY_URL`, backend mặc định lưu tệp mới trên Cloudinary.
 - Backend dọn ảnh có thời điểm điểm danh quá 7 ngày khi khởi động và chạy lại sau mỗi 24 giờ. Sau khi xóa ảnh hoặc xác nhận tệp đã mất, backend đặt `photo_url` thành null. Lịch sử điểm danh vẫn được lưu.
-- `STORAGE_PROVIDER=local` là mặc định cho tài liệu. Muốn dùng `cloudinary` hoặc `s3`, triển khai thao tác ghi, đọc và xóa trong `storageService.js` trước khi đổi biến này. Các API tải xuống và tóm tắt dùng cùng service.
+- Có thể đặt `STORAGE_PROVIDER=local` hoặc `STORAGE_PROVIDER=cloudinary` để chọn kho lưu tệp mới. Các API tiếp tục đọc tệp cũ theo vị trí được lưu trong database. Tệp local đã mất trả HTTP 404 và cần tải lên lại.
 - `CHECKIN_DEBUG=true` bật log tọa độ và khoảng cách để chẩn đoán. Tắt sau khi kiểm tra.
 - Trước khi chạy backend mới trên database hiện có, chạy `npx prisma db push` trong `server/` để thêm cột `faculty` tùy chọn và cập nhật Prisma Client.
 

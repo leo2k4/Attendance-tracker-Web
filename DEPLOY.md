@@ -12,7 +12,7 @@
 2. Đặt Build Command là `npm ci --include=dev && npm run prisma:generate`, Start Command là `npm start`, Health Check Path là `/api/health`.
 3. Đặt `DATABASE_URL`, `JWT_SECRET`, `GOOGLE_CLIENT_ID`, `GEMINI_API_KEY` và `CLIENT_URL`. Có thể đặt `GEMINI_CHAT_MODEL` để chọn model hỗ trợ Function Calling. Giữ khóa Gemini và JWT trong môi trường backend.
 4. Sau khi có URL Vercel, đặt `CLIENT_URL=https://ten-du-an.vercel.app`. Có thể khai báo nhiều origin chính xác, phân tách bằng dấu phẩy và bỏ dấu gạch chéo cuối.
-5. Ảnh điểm danh, bài nộp và tài liệu hiện được lưu trên đĩa của server. Nếu cần giữ tệp qua lần deploy, gắn Persistent Disk tại `/opt/render/project/src/server/uploads` hoặc thư mục `uploads` bên dưới đường dẫn tuyệt đối của backend đang chạy.
+5. Đặt `CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@dzs47uxmv` trong Environment trên Render. Nếu đã đặt `STORAGE_PROVIDER=local`, xóa biến đó hoặc đổi thành `cloudinary`. Các tệp tải lên mới được lưu trên Cloudinary.
 
 ## 3. Vercel và Google OAuth
 

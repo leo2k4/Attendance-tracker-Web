@@ -1,12 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile, unlink } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
 import { prisma } from '../config/db.js';
 import { verifyToken } from '../services/qrService.js';
 import { distanceMeters } from '../services/geoService.js';
 
-const directory = fileURLToPath(new URL('../../uploads/attendance/', import.meta.url));
+import { uploadFile, deleteFile, readStoredFile } from '../services/storageService.js';
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 
@@ -50,17 +47,15 @@ export async function checkin(req, res) {
   const png = file?.mimetype === 'image/png' && file.buffer.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'));
   if (!jpeg && !png) throw fail(400, 'Ảnh điểm danh phải là JPG hoặc PNG');
   const filename = randomUUID() + (jpeg ? '.jpg' : '.png');
-  const path = join(directory, filename);
-  await mkdir(directory, { recursive: true });
-  await writeFile(path, file.buffer, { flag: 'wx' });
+  const photoUrl = await uploadFile(file.buffer, 'attendance', filename);
   try {
     const data = await prisma.attendance.create({ data: {
       ...key, latitude, longitude, accuracyMeters, distanceMeters: distance, checkedAt: new Date(),
-      ipAddress: req.ip ?? '', note: '', photoUrl: filename, status: 'present',
+      ipAddress: req.ip ?? '', note: '', photoUrl, status: 'present',
     } });
     res.status(201).json({ success: true, data: { id: data.id, status: data.status } });
   } catch (error) {
-    await unlink(path).catch(console.error);
+    await deleteFile(photoUrl, 'attendance').catch(console.error);
     if (error.code === 'P2002') throw fail(400, 'Bạn đã điểm danh');
     throw error;
   }
@@ -111,6 +106,6 @@ export async function attendancePhoto(req, res) {
   const session = await sessionFor(req);
   if (!uuid.test(req.params.recordId)) throw fail(404, 'Không tìm thấy ảnh');
   const record = await prisma.attendance.findFirst({ where: { id: req.params.recordId, sessionId: session.id } });
-  if (!/^[a-f\d-]+\.(jpg|png)$/.test(record?.photoUrl ?? '')) throw fail(404, 'Không tìm thấy ảnh');
-  res.set('Cache-Control', 'private, no-store').sendFile(record.photoUrl, { root: directory });
+  if (!record?.photoUrl) throw fail(404, 'Không tìm thấy ảnh');
+  res.set('Cache-Control', 'private, no-store').type(record.photoUrl.endsWith('.jpg') ? 'image/jpeg' : 'image/png').send(await readStoredFile(record.photoUrl, 'attendance'));
 }

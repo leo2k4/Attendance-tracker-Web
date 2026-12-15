@@ -1,4 +1,4 @@
-import { unlink } from 'node:fs/promises';
+import { deleteFile } from './storageService.js';
 import { prisma } from '../config/db.js';
 
 const day = 86400000;
@@ -10,10 +10,8 @@ export async function purgeExpiredAttendancePhotos() {
     select: { id: true, photoUrl: true },
   });
   for (const { id, photoUrl } of rows) {
-    if (!/^[a-f0-9-]{36}\.(jpg|png)$/i.test(photoUrl)) continue;
     try {
-      await unlink(new URL('../../uploads/attendance/' + photoUrl, import.meta.url))
-        .catch((error) => { if (error.code !== 'ENOENT') throw error; });
+      await deleteFile(photoUrl, 'attendance');
       await prisma.attendance.updateMany({ where: { id, photoUrl }, data: { photoUrl: null } });
     } catch (error) {
       console.error('Attendance photo cleanup:', error.code ?? error.message);

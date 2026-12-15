@@ -24,7 +24,7 @@ function metadata(row) {
 
 async function findMaterial(req) {
   const row = await prisma.material.findFirst({ where: { id: req.params.id, class: access(req) } });
-  if (!row || !uuid.test(row.fileUrl)) throw fail(404, 'Không tìm thấy tài liệu');
+  if (!row || !row.fileUrl) throw fail(404, 'Không tìm thấy tài liệu');
   return row;
 }
 
@@ -43,14 +43,14 @@ export async function uploadMaterial(req, res) {
   if (!req.file?.size) throw fail(400, 'Chọn tệp tài liệu');
   const fileName = basename(req.file.originalname).slice(0, 255);
   const fileType = types[extname(fileName).toLowerCase()] ?? 'other';
-  const fileUrl = randomUUID();
-  await uploadFile(fileUrl, req.file.buffer);
+  const fileUrl = await uploadFile(req.file.buffer, 'materials', randomUUID());
+
   let row;
   try {
     row = await prisma.material.create({ data: { classId: req.rosterClassId, uploadedBy: req.user.id,
       title: fileName, fileName, fileType, fileUrl, fileSizeBytes: BigInt(req.file.size) } });
   } catch (error) {
-    await deleteFile(fileUrl).catch(console.error);
+    await deleteFile(fileUrl, 'materials').catch(console.error);
     throw error;
   }
   res.status(201).json({ success: true, data: metadata(row) });
@@ -59,13 +59,14 @@ export async function uploadMaterial(req, res) {
 export async function deleteMaterial(req, res) {
   const row = await findMaterial(req);
   await prisma.material.delete({ where: { id: row.id, class: access(req) } });
-  await deleteFile(row.fileUrl).catch((error) => { if (error.code !== 'ENOENT') console.error(error); });
+  await deleteFile(row.fileUrl, 'materials').catch((error) => { if (error.code !== 'ENOENT') console.error(error); });
   res.json({ success: true });
 }
 
 export async function downloadMaterial(req, res) {
   const row = await findMaterial(req);
-  res.set('Cache-Control', 'private, no-store').attachment(row.fileName).send(await readStoredFile(row.fileUrl));
+  const buffer = await readStoredFile(row.fileUrl, 'materials');
+  res.set('Cache-Control', 'private, no-store').attachment(row.fileName).send(buffer);
 }
 
 export async function summarize(req, res) {
@@ -74,7 +75,7 @@ export async function summarize(req, res) {
     return res.json({ success: true, data: { summary: row.summary, key_points: row.keyPoints, keywords: row.keywords } });
   }
   if (!pending.has(row.id)) {
-    const task = readStoredFile(row.fileUrl).then((buffer) => summarizeMaterial(buffer, row.fileType, row.fileName))
+    const task = readStoredFile(row.fileUrl, 'materials').then((buffer) => summarizeMaterial(buffer, row.fileType, row.fileName))
       .then(async (result) => {
         if (!result.mock) await prisma.material.update({ where: { id: row.id },
           data: { summary: result.summary, keyPoints: result.key_points, keywords: result.keywords } });

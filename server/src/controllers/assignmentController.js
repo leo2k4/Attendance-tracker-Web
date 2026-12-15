@@ -1,11 +1,8 @@
+import { uploadFile, deleteFile, readStoredFile } from '../services/storageService.js';
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile, unlink } from 'node:fs/promises';
-import { basename, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { basename } from 'node:path';
 import { prisma } from '../config/db.js';
 
-const directory = fileURLToPath(new URL('../../uploads/submissions/', import.meta.url));
-const attachments = fileURLToPath(new URL('../../uploads/assignments/', import.meta.url));
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 const gradeFields = { score: true, feedback: true, gradedAt: true };
@@ -36,13 +33,11 @@ function fields(body) {
 
 export async function createAssignment(req, res) {
   const values = fields(req.body);
-  let path;
+  let attachmentUrl;
   if (req.file) {
-    values.attachmentUrl = randomUUID();
     values.attachmentName = basename(req.file.originalname).slice(0, 255);
-    path = join(attachments, values.attachmentUrl);
-    await mkdir(attachments, { recursive: true });
-    await writeFile(path, req.file.buffer, { flag: 'wx' });
+    attachmentUrl = await uploadFile(req.file.buffer, 'assignments', randomUUID());
+    values.attachmentUrl = attachmentUrl;
   }
   let data;
   try {
@@ -50,7 +45,7 @@ export async function createAssignment(req, res) {
       ...values, class: { connect: { id: req.params.id, teacherId: req.user.id } },
     } });
   } catch (error) {
-    if (path) await unlink(path).catch(console.error);
+    if (attachmentUrl) await deleteFile(attachmentUrl, 'assignments').catch(console.error);
     throw error;
   }
   res.status(201).json({ success: true, data });
@@ -79,8 +74,9 @@ export async function getAssignment(req, res) {
 
 export async function downloadAttachment(req, res) {
   const item = await findAssignment(req);
-  if (!item.attachmentUrl || !uuid.test(item.attachmentUrl)) throw fail(404, 'Không tìm thấy tệp đính kèm');
-  res.set('Cache-Control', 'private, no-store').download(join(attachments, item.attachmentUrl), item.attachmentName);
+  if (!item.attachmentUrl) throw fail(404, 'Không tìm thấy tệp đính kèm');
+  const buffer = await readStoredFile(item.attachmentUrl, 'assignments');
+  res.set('Cache-Control', 'private, no-store').attachment(item.attachmentName).send(buffer);
 }
 
 export async function updateAssignment(req, res) {
@@ -93,10 +89,10 @@ export async function updateAssignment(req, res) {
 export async function deleteAssignment(req, res) {
   const item = await prisma.assignment.delete({ where: { id: req.params.id, class: access(req) },
     include: { submissions: { select: { fileUrl: true } } } });
-  await Promise.all(item.submissions.filter(({ fileUrl }) => uuid.test(fileUrl))
-    .map(({ fileUrl }) => unlink(join(directory, fileUrl)).catch(console.error)));
-  if (item.attachmentUrl && uuid.test(item.attachmentUrl)) {
-    await unlink(join(attachments, item.attachmentUrl)).catch(console.error);
+  await Promise.all(item.submissions
+    .map(({ fileUrl }) => deleteFile(fileUrl, 'submissions').catch(console.error)));
+  if (item.attachmentUrl) {
+    await deleteFile(item.attachmentUrl, 'assignments').catch(console.error);
   }
   res.json({ success: true });
 }
@@ -104,11 +100,9 @@ export async function deleteAssignment(req, res) {
 export async function submit(req, res) {
   const assignment = await findAssignment(req);
   if (!req.file?.size) throw fail(400, 'Chọn tệp bài nộp');
-  const fileUrl = randomUUID();
+  const fileUrl = await uploadFile(req.file.buffer, 'submissions', randomUUID());
   const fileName = basename(req.file.originalname).slice(0, 255);
-  const path = join(directory, fileUrl);
-  await mkdir(directory, { recursive: true });
-  await writeFile(path, req.file.buffer, { flag: 'wx' });
+
   let data;
   try {
     const submittedAt = new Date();
@@ -118,7 +112,7 @@ export async function submit(req, res) {
       select: submissionFields,
     });
   } catch (error) {
-    await unlink(path).catch(console.error);
+    await deleteFile(fileUrl, 'submissions').catch(console.error);
     if (error.code === 'P2002') throw fail(409, 'Bạn đã nộp bài tập này');
     throw error;
   }
@@ -149,8 +143,9 @@ export async function downloadSubmission(req, res) {
     id: req.params.submissionId, assignmentId: item.id,
     ...(req.user.role === 'student' && { studentId: req.user.id }),
   } });
-  if (!row || !uuid.test(row.fileUrl)) throw fail(404, 'Không tìm thấy tệp');
-  res.set('Cache-Control', 'private, no-store').download(join(directory, row.fileUrl), row.fileName);
+  if (!row || !row.fileUrl) throw fail(404, 'Không tìm thấy tệp');
+  const buffer = await readStoredFile(row.fileUrl, 'submissions');
+  res.set('Cache-Control', 'private, no-store').attachment(row.fileName).send(buffer);
 }
 
 export async function gradeSubmission(req, res) {
