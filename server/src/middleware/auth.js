@@ -4,6 +4,9 @@ import { env } from '../config/env.js';
 export function auth(req, _res, next) {
   const token = /^Bearer (\S+)$/i.exec(req.get('Authorization') || '')?.[1];
   try {
+    if (!env.jwtSecret) {
+      return next(Object.assign(new Error('JWT chưa được cấu hình'), { status: 503 }));
+    }
     const { id, role, email } = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
     if (!id || !email || !['student', 'teacher'].includes(role)) throw new Error();
     req.user = { id, role, email };

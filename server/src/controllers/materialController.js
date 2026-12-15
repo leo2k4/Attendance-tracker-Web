@@ -70,6 +70,7 @@ export async function downloadMaterial(req, res) {
 }
 
 export async function summarize(req, res) {
+  console.log('summarize called', req.params.id);
   const row = await findMaterial(req);
   if (row.summary && Array.isArray(row.keyPoints) && Array.isArray(row.keywords)) {
     return res.json({ success: true, data: { summary: row.summary, key_points: row.keyPoints, keywords: row.keywords } });
