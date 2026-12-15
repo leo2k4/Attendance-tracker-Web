@@ -1,4 +1,6 @@
 export function errorHandler(error, req, res, next) {
+  const status = error.status ?? 500;
+  if (status >= 500 && error.code !== 'P2025') console.error(error);
   if (res.headersSent) return next(error);
 
   if (error.name === 'MulterError') {
@@ -12,8 +14,6 @@ export function errorHandler(error, req, res, next) {
     return res.status(404).json({ success: false, message: 'Không tìm thấy dữ liệu' });
   }
 
-  const status = error.status ?? 500;
-  if (status >= 500) console.error(error);
   const message = status === 500 ? 'Lỗi máy chủ' : error.message;
   return res.status(status).json({ success: false, message, ...(status === 400 && error.data && { data: error.data }) });
 }

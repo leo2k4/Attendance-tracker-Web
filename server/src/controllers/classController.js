@@ -180,18 +180,23 @@ export async function getClassStats(req, res) {
   } });
 }
 
-export async function createClass(req, res) {
-  const data = classData(req.body ?? {});
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    const classCode = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
-    try {
-      const item = await prisma.class.create({ data: { ...data, classCode, teacherId: req.user.id } });
-      return res.status(201).json({ success: true, data: item });
-    } catch (error) {
-      if (error.code !== 'P2002') throw error;
+export async function createClass(req, res, next) {
+  try {
+    const data = classData(req.body ?? {});
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const classCode = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
+      try {
+        const item = await prisma.class.create({ data: { ...data, classCode, teacherId: req.user.id } });
+        return res.status(201).json({ success: true, data: item });
+      } catch (error) {
+        if (error.code !== 'P2002') throw error;
+      }
     }
+    throw fail(503, 'Chưa tạo được mã lớp, vui lòng thử lại');
+  } catch (err) {
+    if ((err.status ?? 500) >= 500) console.error('createClass error:', err);
+    next(err);
   }
-  throw fail(503, 'Chưa tạo được mã lớp, vui lòng thử lại');
 }
 
 export async function listClasses(req, res) {
