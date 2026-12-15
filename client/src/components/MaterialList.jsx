@@ -79,7 +79,7 @@ export default function MaterialList({ classId, teacher }) {
     {items?.length === 0 && <p>Chưa có tài liệu.</p>}
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {items?.map((item) => <article key={item.id} className="min-w-0 space-y-3 rounded-card border bg-white p-4">
-        <h3 className="break-words font-semibold"><span aria-hidden="true">{icons[item.file_type]} </span>{item.title}</h3>
+        <h3 className="break-words font-semibold"><span aria-hidden="true">{icons[item.file_type]} </span><button type="button" className="text-left text-primary underline" onClick={() => setDialog({ item, overview: true })}>{item.title}</button></h3>
         <time className="block text-sm text-muted" dateTime={item.uploaded_at}>{new Date(item.uploaded_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</time>
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" className="text-primary underline" onClick={() => download(item)}>Tải xuống</button>
@@ -88,17 +88,26 @@ export default function MaterialList({ classId, teacher }) {
         </div>
       </article>)}
     </div>
-    {dialog && <Modal title="Tóm tắt AI" onClose={() => { if (dialog.result || dialog.error) setDialog(null); }}>
+    {dialog && <Modal title={dialog.overview ? 'Tài liệu' : 'Tóm tắt AI'} onClose={() => { if (dialog.overview || dialog.result || dialog.error) setDialog(null); }}>
       <div className="max-h-[65vh] space-y-3 overflow-y-auto">
         <h3 className="break-words font-semibold">{dialog.item.title}</h3>
+        {dialog.overview && <div className="flex flex-wrap gap-2">
+          <Button onClick={() => download(dialog.item)}>Tải xuống</Button>
+          {dialog.item.can_summarize && <Button onClick={() => summarize(dialog.item)}>Tóm tắt AI</Button>}
+        </div>}
         {dialog.error && <p role="alert" className="text-red-700">{dialog.error}</p>}
-        {!dialog.error && !dialog.result && <div role="status" aria-label="Đang tóm tắt" className="animate-pulse space-y-3">
+        {!dialog.overview && !dialog.error && !dialog.result && <div role="status" aria-label="Đang tóm tắt" className="animate-pulse space-y-3">
           <div className="h-4 rounded bg-slate-200" /><div className="h-4 rounded bg-slate-200" /><div className="h-4 w-3/4 rounded bg-slate-200" />
         </div>}
         {dialog.result && <>
           {dialog.result.mock && <p className="text-muted">Bản mẫu</p>}
-          <p className="whitespace-pre-wrap">{dialog.result.summary}</p>
-          <ol className="list-decimal space-y-1 pl-6">{dialog.result.key_points.map((point, index) => <li key={index}>{point}</li>)}</ol>
+          <h4 className="font-semibold text-primary">Tổng quan</h4>
+          <p className="whitespace-pre-wrap leading-relaxed">{dialog.result.summary}</p>
+          <h4 className="font-semibold text-primary">Ý chính</h4>
+          <ul className="list-disc space-y-1 pl-6">{dialog.result.key_points.map((point, index) => <li key={index}>{point}</li>)}</ul>
+          <h4 className="font-semibold text-primary">Thuật ngữ quan trọng</h4>
+          <ul className="flex flex-wrap gap-2">{dialog.result.keywords?.map((word, index) =>
+            <li key={index} className="rounded bg-blue-50 px-2 py-1 text-sm">{word}</li>)}</ul>
         </>}
       </div>
     </Modal>}

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { prisma } from '../config/db.js';
 
 const directory = fileURLToPath(new URL('../../uploads/submissions/', import.meta.url));
+const attachments = fileURLToPath(new URL('../../uploads/assignments/', import.meta.url));
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 const gradeFields = { score: true, feedback: true, gradedAt: true };
@@ -24,18 +25,34 @@ async function findAssignment(req) {
 
 function fields(body) {
   const { title, description = '', deadline, max_score = 10 } = body ?? {};
+  const maxScore = typeof max_score === 'string' && max_score.trim() ? Number(max_score) : max_score;
   const due = typeof deadline === 'string' ? new Date(deadline) : new Date(NaN);
   if (typeof title !== 'string' || !title.trim() || title.length > 200 || typeof description !== 'string'
-      || !Number.isFinite(due.getTime()) || !Number.isFinite(max_score) || max_score <= 0) {
+      || !Number.isFinite(due.getTime()) || !Number.isFinite(maxScore) || maxScore <= 0) {
     throw fail(400, 'Thông tin bài tập không hợp lệ');
   }
-  return { title: title.trim(), description, deadline: due, maxScore: max_score };
+  return { title: title.trim(), description, deadline: due, maxScore };
 }
 
 export async function createAssignment(req, res) {
-  const data = await prisma.assignment.create({ data: {
-    ...fields(req.body), class: { connect: { id: req.params.id, teacherId: req.user.id } },
-  } });
+  const values = fields(req.body);
+  let path;
+  if (req.file) {
+    values.attachmentUrl = randomUUID();
+    values.attachmentName = basename(req.file.originalname).slice(0, 255);
+    path = join(attachments, values.attachmentUrl);
+    await mkdir(attachments, { recursive: true });
+    await writeFile(path, req.file.buffer, { flag: 'wx' });
+  }
+  let data;
+  try {
+    data = await prisma.assignment.create({ data: {
+      ...values, class: { connect: { id: req.params.id, teacherId: req.user.id } },
+    } });
+  } catch (error) {
+    if (path) await unlink(path).catch(console.error);
+    throw error;
+  }
   res.status(201).json({ success: true, data });
 }
 
@@ -55,7 +72,15 @@ export async function listAssignments(req, res) {
 }
 
 export async function getAssignment(req, res) {
-  res.json({ success: true, data: await findAssignment(req) });
+  const { attachmentUrl, attachmentName, ...item } = await findAssignment(req);
+  res.json({ success: true, data: { ...item, attachment_name: attachmentName,
+    attachment_url: attachmentUrl ? '/assignments/' + item.id + '/attachment' : null } });
+}
+
+export async function downloadAttachment(req, res) {
+  const item = await findAssignment(req);
+  if (!item.attachmentUrl || !uuid.test(item.attachmentUrl)) throw fail(404, 'Không tìm thấy tệp đính kèm');
+  res.set('Cache-Control', 'private, no-store').download(join(attachments, item.attachmentUrl), item.attachmentName);
 }
 
 export async function updateAssignment(req, res) {
@@ -70,6 +95,9 @@ export async function deleteAssignment(req, res) {
     include: { submissions: { select: { fileUrl: true } } } });
   await Promise.all(item.submissions.filter(({ fileUrl }) => uuid.test(fileUrl))
     .map(({ fileUrl }) => unlink(join(directory, fileUrl)).catch(console.error)));
+  if (item.attachmentUrl && uuid.test(item.attachmentUrl)) {
+    await unlink(join(attachments, item.attachmentUrl)).catch(console.error);
+  }
   res.json({ success: true });
 }
 

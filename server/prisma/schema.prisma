@@ -103,6 +103,8 @@ model Assignment {
   description String
   deadline    DateTime
   maxScore    Decimal      @default(10) @map("max_score")
+  attachmentUrl String?    @map("attachment_url")
+  attachmentName String?   @map("attachment_name")
   createdAt   DateTime     @default(now()) @map("created_at")
   class       Class        @relation(fields: [classId], references: [id], onDelete: Cascade)
   submissions Submission[]
@@ -139,6 +141,7 @@ model Material {
   fileSizeBytes BigInt   @map("file_size_bytes")
   summary       String?
   keyPoints     Json?    @map("key_points")
+  keywords      Json?
   uploadedAt    DateTime @default(now()) @map("uploaded_at")
   class         Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
   uploader      User     @relation(fields: [uploadedBy], references: [id])

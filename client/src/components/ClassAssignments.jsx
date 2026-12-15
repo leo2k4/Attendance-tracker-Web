@@ -36,7 +36,10 @@ export default function ClassAssignments({ classId, teacher }) {
       } else {
         payload.deadline = new Date(payload.deadline + '+07:00').toISOString();
         payload.max_score = Number(payload.max_score);
-        const { data } = editing.id ? await api.put('/assignments/' + editing.id, payload) : await api.post(path, payload);
+        const multipart = new FormData();
+        for (const key of ['title', 'description', 'deadline', 'max_score']) multipart.append(key, payload[key]);
+        if (payload.attachment?.name) multipart.append('attachment', payload.attachment);
+        const { data } = editing.id ? await api.put('/assignments/' + editing.id, payload) : await api.post(path, multipart);
         setItems((current) => [...current.filter((item) => item.id !== data.data.id), data.data]
           .sort((a, b) => a.deadline.localeCompare(b.deadline)));
       }
@@ -75,6 +78,7 @@ export default function ClassAssignments({ classId, teacher }) {
           <label>Hạn nộp (giờ Việt Nam)<input className="field" name="deadline" type="datetime-local" required
             defaultValue={editing.deadline && new Date(Date.parse(editing.deadline) + 7 * 3600000).toISOString().slice(0, 16)} /></label>
           <label>Điểm tối đa<input className="field" name="max_score" type="number" min="0.01" step="0.01" required defaultValue={editing.maxScore ?? 10} /></label>
+          {!editing.id && <label>Tệp đính kèm (tùy chọn, tối đa 10 MB)<input className="field" type="file" name="attachment" /></label>}
         </>}
         {formError && <p role="alert" className="text-red-700">{formError}</p>}
         <Button type="submit" disabled={busy}>{editing.remove ? 'Xác nhận xóa' : 'Lưu bài tập'}</Button>

@@ -34,7 +34,7 @@ function AssignmentView({ id }) {
 
   async function download(row) {
     try {
-      const { data } = await api.get(path + '/submissions/' + row.id + '/file', { responseType: 'blob' });
+      const { data } = await api.get(row.url ?? path + '/submissions/' + row.id + '/file', { responseType: 'blob' });
       const url = URL.createObjectURL(data);
       const link = document.createElement('a');
       link.href = url;
@@ -52,6 +52,8 @@ function AssignmentView({ id }) {
       <h1 className="text-2xl font-semibold">{item.title}</h1>
       <p>Hạn nộp {formatDeadline(item.deadline)} · Điểm tối đa {item.maxScore}</p>
       <p className="whitespace-pre-wrap break-words">{item.description}</p>
+      {item.attachment_url && <button type="button" className="text-primary underline" onClick={() =>
+        download({ url: item.attachment_url, fileName: item.attachment_name })}>Tải tệp đính kèm · {item.attachment_name}</button>}
       <h2 className="font-semibold">{teacher ? 'Danh sách bài nộp' : 'Bài nộp của bạn'}</h2>
       {submissions.length === 0 && (teacher ? <p>Chưa có bài nộp.</p> : <>
         <p>Chưa nộp</p><UploadSubmission path={path} onSubmitted={(row) => setSubmissions([row])} />

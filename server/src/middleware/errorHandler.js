@@ -5,7 +5,7 @@ export function errorHandler(error, req, res, next) {
 
   if (error.name === 'MulterError') {
     const tooLarge = error.code === 'LIMIT_FILE_SIZE';
-    const limit = req.path.endsWith('/checkin') ? 5 : /\/(submit|materials)$/.test(req.path) ? 10 : 2;
+    const limit = req.path.endsWith('/checkin') ? 5 : /\/(submit|materials|assignments)$/.test(req.path) ? 10 : 2;
     const message = tooLarge ? `Tệp vượt quá ${limit} MB` : 'Tệp hoặc dữ liệu tải lên không hợp lệ';
     return res.status(tooLarge ? 413 : 400).json({ success: false, message });
   }

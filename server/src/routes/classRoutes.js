@@ -10,13 +10,14 @@ import { listMaterials, uploadMaterial } from '../controllers/materialController
 export const classRoutes = Router();
 const teacher = requireRole('teacher');
 const materialUpload = multer({ defParamCharset: 'utf8', limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 0 } }).single('file');
+const assignmentUpload = multer({ defParamCharset: 'utf8', limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 4 } }).single('attachment');
 
 classRoutes.use(auth);
 classRoutes.get('/:id/materials', listMaterials);
 classRoutes.post('/:id/materials', teacher, classes.requireClassOwner, materialUpload, uploadMaterial);
 classRoutes.get('/:id/grades', requireRole('student'), getMyGrades);
 classRoutes.get('/:id/assignments', listAssignments);
-classRoutes.post('/:id/assignments', teacher, classes.requireClassOwner, createAssignment);
+classRoutes.post('/:id/assignments', teacher, classes.requireClassOwner, assignmentUpload, createAssignment);
 classRoutes.get('/', classes.listClasses);
 classRoutes.post('/', teacher, classes.createClass);
 classRoutes.post('/join', requireRole('student'), classes.joinClass);

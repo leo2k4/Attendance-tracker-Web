@@ -10,6 +10,7 @@ const upload = multer({ limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 
 
 assignmentRoutes.use(auth);
 assignmentRoutes.get('/:id', assignments.getAssignment);
+assignmentRoutes.get('/:id/attachment', assignments.downloadAttachment);
 assignmentRoutes.put('/:id', teacher, assignments.updateAssignment);
 assignmentRoutes.delete('/:id', teacher, assignments.deleteAssignment);
 assignmentRoutes.post('/:id/submit', student, upload, assignments.submit);

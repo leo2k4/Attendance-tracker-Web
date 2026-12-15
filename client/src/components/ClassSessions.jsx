@@ -8,7 +8,6 @@ import { sessionShifts } from '../services/sessionShifts.js';
 const fields = [
   ['title', 'Tên buổi học', 'text', { maxLength: 200 }],
   ['session_date', 'Ngày học', 'date'],
-  ['radius_meters', 'Bán kính (m)', 'number', { min: 1, max: 2147483647, defaultValue: 80 }],
 ];
 
 export default function ClassSessions({ classId }) {
@@ -60,7 +59,7 @@ export default function ClassSessions({ classId }) {
     const coordinates = manual
       ? { latitude: Number(values.latitude), longitude: Number(values.longitude) }
       : position;
-    Object.assign(values, coordinates, { radius_meters: Number(values.radius_meters) });
+    Object.assign(values, coordinates, { radius_meters: 80 });
     setBusy(true);
     setFormError('');
     try {

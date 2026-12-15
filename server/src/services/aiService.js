@@ -41,6 +41,7 @@ export async function summarizeMaterial(fileUrl, fileType, fileName = fileUrl) {
   if (!key) return {
     summary: 'Đây là bản tóm tắt mẫu dùng để thử giao diện khi chưa cấu hình Gemini.',
     key_points: ['Mục tiêu tài liệu', 'Nội dung trọng tâm', 'Khái niệm chính', 'Ví dụ minh họa', 'Nội dung cần ôn tập'],
+    keywords: ['Khái niệm chính', 'Ôn tập'],
     mock: true,
   };
   const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
@@ -50,21 +51,25 @@ export async function summarizeMaterial(fileUrl, fileType, fileName = fileUrl) {
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       signal: AbortSignal.timeout(25000),
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: 'Tóm tắt tài liệu này trong 300 từ và liệt kê 5 ý chính. Trả lời bằng tiếng Việt. Chỉ dùng nội dung tài liệu làm nguồn.' }] },
+        systemInstruction: { parts: [{ text: 'Viết tổng quan 200–300 từ, liệt kê 5–7 ý chính và trích xuất các thuật ngữ quan trọng. Trả lời bằng tiếng Việt, dựa trên nội dung tài liệu.' }] },
         contents: [{ parts: [part] }],
         generationConfig: { responseMimeType: 'application/json', responseSchema: {
-          type: 'OBJECT', required: ['summary', 'key_points'],
-          properties: { summary: { type: 'STRING' }, key_points: { type: 'ARRAY', items: { type: 'STRING' }, minItems: 5, maxItems: 5 } },
+          type: 'OBJECT', required: ['summary', 'key_points', 'keywords'],
+          properties: { summary: { type: 'STRING' }, key_points: { type: 'ARRAY', items: { type: 'STRING' }, minItems: 5, maxItems: 7 },
+            keywords: { type: 'ARRAY', items: { type: 'STRING' } } },
         } },
       }),
     });
+    if (response.status === 429) throw Object.assign(new Error('Gemini đã đạt giới hạn sử dụng. Vui lòng thử lại sau.'), { status: 429 });
     if (!response.ok) throw new Error('Gemini HTTP ' + response.status);
     const data = await response.json();
     const result = JSON.parse(data.candidates?.[0]?.content?.parts?.map((entry) => entry.text ?? '').join(''));
-    if (typeof result.summary !== 'string' || !result.summary.trim() || result.key_points?.length !== 5
-        || !Array.isArray(result.key_points) || result.key_points.some((point) => typeof point !== 'string' || !point.trim())) throw new Error('Invalid summary');
-    return { summary: result.summary, key_points: result.key_points };
+    const validList = (list) => Array.isArray(list) && list.every((entry) => typeof entry === 'string' && entry.trim());
+    if (typeof result.summary !== 'string' || !result.summary.trim() || !validList(result.key_points)
+        || result.key_points.length < 5 || result.key_points.length > 7 || !validList(result.keywords)) throw new Error('Invalid summary');
+    return { summary: result.summary, key_points: result.key_points, keywords: result.keywords };
   } catch (error) {
+    if (error.status === 429) throw error;
     console.error('Gemini summary:', error.message);
     throw Object.assign(new Error('Gemini chưa trả được bản tóm tắt. Vui lòng thử lại.'), { status: 502 });
   }

@@ -70,14 +70,14 @@ export async function downloadMaterial(req, res) {
 
 export async function summarize(req, res) {
   const row = await findMaterial(req);
-  if (row.summary && Array.isArray(row.keyPoints)) {
-    return res.json({ success: true, data: { summary: row.summary, key_points: row.keyPoints } });
+  if (row.summary && Array.isArray(row.keyPoints) && Array.isArray(row.keywords)) {
+    return res.json({ success: true, data: { summary: row.summary, key_points: row.keyPoints, keywords: row.keywords } });
   }
   if (!pending.has(row.id)) {
     const task = readStoredFile(row.fileUrl).then((buffer) => summarizeMaterial(buffer, row.fileType, row.fileName))
       .then(async (result) => {
         if (!result.mock) await prisma.material.update({ where: { id: row.id },
-          data: { summary: result.summary, keyPoints: result.key_points } });
+          data: { summary: result.summary, keyPoints: result.key_points, keywords: result.keywords } });
         return result;
       }).finally(() => pending.delete(row.id));
     pending.set(row.id, task);
