@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import { basename, extname } from 'node:path';
 import { prisma } from '../config/db.js';
 import { summarizeMaterial, supportsSummary } from '../services/aiService.js';
@@ -72,11 +73,22 @@ export async function downloadMaterial(req, res) {
 export async function summarize(req, res) {
   console.log('summarize called', req.params.id);
   const row = await findMaterial(req);
-  const cached = row.summaryJson ?? (row.summary && Array.isArray(row.keyPoints)
-    ? { summary: row.summary, key_points: row.keyPoints, keywords: row.keywords ?? [] } : null);
-  if (cached && req.query.refresh !== 'true') {
-    console.log('summarize cache hit', row.id);
-    return res.json({ success: true, data: cached });
+  if (req.query.refresh !== 'true') {
+    if (row.summaryJson) {
+      console.log('summarize cache hit (summary_json)', row.id);
+      return res.json({ success: true, data: row.summaryJson });
+    }
+    if (row.summary && Array.isArray(row.keyPoints)) {
+      const legacy = { summary: row.summary, key_points: row.keyPoints,
+        keywords: Array.isArray(row.keywords) ? row.keywords : [] };
+      const { count } = await prisma.material.updateMany({
+        where: { id: row.id, summaryJson: { equals: Prisma.AnyNull } },
+        data: { summaryJson: legacy },
+      });
+      console.log('summarize cache backfill', row.id, count);
+      const current = count ? legacy : (await findMaterial(req)).summaryJson;
+      return res.json({ success: true, data: current ?? legacy });
+    }
   }
   if (!pending.has(row.id)) {
     console.log('summarize cache miss, calling Gemini', row.id);
