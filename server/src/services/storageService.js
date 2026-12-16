@@ -21,7 +21,10 @@ function cloudId(reference, folder) {
   const cloud = cloudinary.config().cloud_name;
   const prefix = 'https://res.cloudinary.com/' + cloud + '/raw/authenticated/';
   if (!cloud || !reference.startsWith(prefix)) throw missing();
-  const key = reference.slice(prefix.length).replace(/^v\d+\//, '');
+  // Cloudinary secure_url có thể chứa chữ ký s--...-- trước version.
+  const key = reference.slice(prefix.length)
+    .replace(/^s--[^/]+--\//, '')
+    .replace(/^v\d+\//, '');
   if (!key.startsWith(folder + '/') || !filenamePattern.test(key.slice(folder.length + 1))) throw missing();
   return key;
 }
