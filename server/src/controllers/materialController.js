@@ -72,14 +72,18 @@ export async function downloadMaterial(req, res) {
 export async function summarize(req, res) {
   console.log('summarize called', req.params.id);
   const row = await findMaterial(req);
-  if (row.summary && Array.isArray(row.keyPoints) && Array.isArray(row.keywords)) {
-    return res.json({ success: true, data: { summary: row.summary, key_points: row.keyPoints, keywords: row.keywords } });
+  const cached = row.summaryJson ?? (row.summary && Array.isArray(row.keyPoints)
+    ? { summary: row.summary, key_points: row.keyPoints, keywords: row.keywords ?? [] } : null);
+  if (cached && req.query.refresh !== 'true') {
+    console.log('summarize cache hit', row.id);
+    return res.json({ success: true, data: cached });
   }
   if (!pending.has(row.id)) {
+    console.log('summarize cache miss, calling Gemini', row.id);
     const task = readStoredFile(row.fileUrl, 'materials').then((buffer) => summarizeMaterial(buffer, row.fileType, row.fileName))
       .then(async (result) => {
         if (!result.mock) await prisma.material.update({ where: { id: row.id },
-          data: { summary: result.summary, keyPoints: result.key_points, keywords: result.keywords } });
+          data: { summaryJson: result, summary: result.summary, keyPoints: result.key_points, keywords: result.keywords } });
         return result;
       }).finally(() => pending.delete(row.id));
     pending.set(row.id, task);

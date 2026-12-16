@@ -142,6 +142,7 @@ model Material {
   summary       String?
   keyPoints     Json?    @map("key_points")
   keywords      Json?
+  summaryJson   Json?    @map("summary_json")
   uploadedAt    DateTime @default(now()) @map("uploaded_at")
   class         Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
   uploader      User     @relation(fields: [uploadedBy], references: [id])
