@@ -1,6 +1,6 @@
 import { uploadFile, deleteFile, readStoredFile, publicFileUrl } from '../services/storageService.js';
 import { randomUUID } from 'node:crypto';
-import { basename } from 'node:path';
+import { basename, extname } from 'node:path';
 import { prisma } from '../config/db.js';
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
@@ -103,8 +103,10 @@ export async function deleteAssignment(req, res) {
 export async function submit(req, res) {
   const assignment = await findAssignment(req);
   if (!req.file?.size) throw fail(400, 'Chọn tệp bài nộp');
-  const fileUrl = await uploadFile(req.file.buffer, 'submissions', randomUUID());
   const fileName = basename(req.file.originalname).slice(0, 255);
+  const extension = extname(fileName).toLowerCase();
+  const storageName = randomUUID() + (/^\.(docx?|pptx?|xlsx?)$/.test(extension) ? extension : '');
+  const fileUrl = await uploadFile(req.file.buffer, 'submissions', storageName);
 
   let data;
   try {
@@ -156,6 +158,10 @@ export async function downloadSubmission(req, res) {
     ...(req.user.role === 'student' && { studentId: req.user.id }),
   } });
   if (!row || !row.fileUrl) throw fail(404, 'Không tìm thấy tệp');
+  const publicPreviewUrl = publicFileUrl(row.fileUrl, 'submissions');
+  if (req.query.inline === 'true' && publicPreviewUrl && /\.(docx?|pptx?|xlsx?)$/i.test(row.fileName)) {
+    return res.set('Cache-Control', 'private, no-store').json({ success: true, data: { publicPreviewUrl } });
+  }
   const buffer = await readStoredFile(row.fileUrl, 'submissions');
   const mime = /\.pdf$/i.test(row.fileName) ? 'application/pdf'
     : /\.png$/i.test(row.fileName) ? 'image/png'

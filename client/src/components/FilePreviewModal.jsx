@@ -10,7 +10,7 @@ export default function FilePreviewModal({ name, path, publicUrl, onDownload, on
   const [blobUrl, setBlobUrl] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
-  const officeUrl = office && publicUrl
+  const officeUrl = office && publicUrl && !publicUrl.includes('/authenticated/')
     ? 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(publicUrl) : '';
   const src = blobUrl || officeUrl;
   const note = office && !officeUrl ? 'Định dạng này cần file công khai để xem trước, vui lòng tải xuống.'

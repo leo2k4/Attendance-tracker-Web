@@ -3,7 +3,7 @@ import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { v2 as cloudinary } from 'cloudinary';
 
 const folders = ['materials', 'attendance', 'assignments', 'submissions'];
-const filenamePattern = /^[a-f\d-]{36}(?:\.(?:jpg|png))?$/i;
+const filenamePattern = /^[a-f\d-]{36}(?:\.(?:jpg|png|docx?|pptx?|xlsx?))?$/i;
 const missing = () => Object.assign(new Error('Tệp không còn tồn tại. Vui lòng tải lên lại nếu cần.'), { status: 404 });
 const unavailable = () => Object.assign(new Error('Không thể truy cập kho lưu trữ. Vui lòng thử lại.'), { status: 502 });
 
@@ -36,7 +36,8 @@ export async function uploadFile(buffer, folder, filename) {
     if (!process.env.CLOUDINARY_URL) throw Object.assign(new Error('Thiếu cấu hình Cloudinary'), { status: 503 });
     return new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream({
-        public_id: folder + '/' + filename, resource_type: 'raw', type: 'authenticated', overwrite: false,
+        public_id: folder + '/' + filename, resource_type: 'raw',
+        type: folder === 'submissions' ? 'upload' : 'authenticated', overwrite: false,
       }, (error, result) => {
         if (error || !result?.secure_url) reject(unavailable());
         else resolve(result.secure_url);
