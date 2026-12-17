@@ -4,7 +4,7 @@ import { basename, extname } from 'node:path';
 import { prisma } from '../config/db.js';
 import { summarizeMaterial, supportsSummary } from '../services/aiService.js';
 
-import { uploadFile, deleteFile, readStoredFile, getFileUrl } from '../services/storageService.js';
+import { uploadFile, deleteFile, readStoredFile, getFileUrl, publicFileUrl } from '../services/storageService.js';
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 const types = { '.doc': 'word', '.docx': 'word', '.ppt': 'powerpoint', '.pptx': 'powerpoint',
@@ -20,7 +20,8 @@ function access(req) {
 function metadata(row) {
   return { id: row.id, title: row.title, file_name: row.fileName, file_type: row.fileType,
     uploaded_at: row.uploadedAt, file_size_bytes: Number(row.fileSizeBytes),
-    file_url: getFileUrl(row.id), can_summarize: supportsSummary(row.fileType, row.fileName) };
+    file_url: getFileUrl(row.id), publicPreviewUrl: publicFileUrl(row.fileUrl, 'materials'),
+    can_summarize: supportsSummary(row.fileType, row.fileName) };
 }
 
 async function findMaterial(req) {

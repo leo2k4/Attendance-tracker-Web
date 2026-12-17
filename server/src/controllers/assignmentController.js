@@ -1,4 +1,4 @@
-import { uploadFile, deleteFile, readStoredFile } from '../services/storageService.js';
+import { uploadFile, deleteFile, readStoredFile, publicFileUrl } from '../services/storageService.js';
 import { randomUUID } from 'node:crypto';
 import { basename } from 'node:path';
 import { prisma } from '../config/db.js';
@@ -137,9 +137,10 @@ export async function listSubmissions(req, res) {
     prisma.classMember.findMany({ where: { classId: item.classId }, orderBy: { studentCode: 'asc' },
       select: { studentId: true, studentCode: true, fullName: true, email: true } }),
     prisma.submission.findMany({ where: { assignmentId: item.id },
-      select: { ...submissionFields, ...gradeFields }, }),
+      select: { ...submissionFields, ...gradeFields, fileUrl: true }, }),
   ]);
-  const byStudent = new Map(submissions.map((row) => [row.studentId, row]));
+  const byStudent = new Map(submissions.map(({ fileUrl, ...row }) =>
+    [row.studentId, { ...row, publicPreviewUrl: publicFileUrl(fileUrl, 'submissions') }]));
   const data = members.map((member) => {
     const row = member.studentId ? byStudent.get(member.studentId) : null;
     return { ...member, submission: row ?? null, status: row ? (row.isLate ? 'late' : 'submitted') : 'pending' };
@@ -156,7 +157,14 @@ export async function downloadSubmission(req, res) {
   } });
   if (!row || !row.fileUrl) throw fail(404, 'Không tìm thấy tệp');
   const buffer = await readStoredFile(row.fileUrl, 'submissions');
-  res.set('Cache-Control', 'private, no-store').attachment(row.fileName).send(buffer);
+  const mime = /\.pdf$/i.test(row.fileName) ? 'application/pdf'
+    : /\.png$/i.test(row.fileName) ? 'image/png'
+    : /\.jpe?g$/i.test(row.fileName) ? 'image/jpeg' : null;
+  res.set('Cache-Control', 'private, no-store').attachment(row.fileName);
+  if (req.query.inline === 'true' && mime) {
+    res.type(mime).set('Content-Disposition', res.get('Content-Disposition').replace(/^attachment/, 'inline'));
+  }
+  res.send(buffer);
 }
 
 export async function gradeSubmission(req, res) {

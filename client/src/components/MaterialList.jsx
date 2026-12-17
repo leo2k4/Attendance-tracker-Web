@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, errorMessage } from '../services/api.js';
 import Button from './Button.jsx';
 import Modal from './Modal.jsx';
+import FilePreviewModal from './FilePreviewModal.jsx';
 
 const icons = { pdf: '📕', word: '📘', powerpoint: '📙', excel: '📗', other: '📄' };
 
@@ -12,6 +13,7 @@ export default function MaterialList({ classId, teacher }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState(null);
+  const [preview, setPreview] = useState(null);
   const path = '/classes/' + classId + '/materials';
 
   useEffect(() => {
@@ -56,17 +58,6 @@ export default function MaterialList({ classId, teacher }) {
     } catch (err) { setError(errorMessage(err)); }
   }
 
-  async function preview(item) {
-    if (item.file_type !== 'pdf') {
-      setDialog({ item, unsupported: true });
-      return;
-    }
-    try {
-      const { data } = await api.get('/materials/' + item.id + '/file?inline=true', { responseType: 'blob' });
-      setDialog({ item, previewUrl: URL.createObjectURL(data) });
-    } catch (err) { setError(errorMessage(err)); }
-  }
-
   async function summarize(item) {
     setDialog({ item });
     try {
@@ -94,17 +85,17 @@ export default function MaterialList({ classId, teacher }) {
         <time className="block text-sm text-muted" dateTime={item.uploaded_at}>{new Date(item.uploaded_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</time>
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" className="text-primary underline" onClick={() => download(item)}>Tải xuống</button>
-          <button type="button" className="text-primary underline" onClick={() => preview(item)}>Xem trước</button>
+          <button type="button" className="text-primary underline" onClick={() => setPreview(item)}>Xem trước</button>
           <Button disabled={!item.can_summarize} onClick={() => summarize(item)}>Tóm tắt AI</Button>
           {teacher && <button type="button" className="text-red-700" onClick={() => remove(item)}>Xóa</button>}
         </div>
       </article>)}
     </div>
-    {dialog && <Modal title={dialog.previewUrl || dialog.unsupported ? 'Xem trước tài liệu' : dialog.overview ? 'Tài liệu' : 'Tóm tắt AI'} onClose={() => { if (dialog.previewUrl) URL.revokeObjectURL(dialog.previewUrl); setDialog(null); }}>
+    {preview && <FilePreviewModal name={preview.file_name} path={'/materials/' + preview.id + '/file'}
+      publicUrl={preview.publicPreviewUrl} onDownload={() => download(preview)} onClose={() => setPreview(null)} />}
+    {dialog && <Modal title={dialog.overview ? 'Tài liệu' : 'Tóm tắt AI'} onClose={() => setDialog(null)}>
       <div className="max-h-[65vh] space-y-3 overflow-y-auto">
         <h3 className="break-words font-semibold">{dialog.item.title}</h3>
-        {dialog.unsupported && <p>Định dạng này không hỗ trợ xem trước, vui lòng tải về.</p>}
-        {dialog.previewUrl && <iframe title="Xem trước PDF" src={dialog.previewUrl} className="h-[60vh] w-full" />}
         {dialog.overview && <div className="flex flex-wrap gap-2">
           <Button onClick={() => download(dialog.item)}>Tải xuống</Button>
           {dialog.item.can_summarize && <Button onClick={() => summarize(dialog.item)}>Tóm tắt AI</Button>}

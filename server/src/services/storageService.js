@@ -53,8 +53,10 @@ export async function uploadFile(buffer, folder, filename) {
 
 export async function deleteFile(reference, folder) {
   if (reference.startsWith('https://')) {
-    const result = await cloudinary.uploader.destroy(cloudId(reference, folder), {
-      resource_type: 'raw', type: 'authenticated', invalidate: true,
+    const publicUrl = publicFileUrl(reference, folder);
+    const id = publicUrl ? publicUrl.split('/raw/upload/')[1].replace(/^v\d+\//, '') : cloudId(reference, folder);
+    const result = await cloudinary.uploader.destroy(id, {
+      resource_type: 'raw', type: publicUrl ? 'upload' : 'authenticated', invalidate: true,
     }).catch(() => { throw unavailable(); });
     if (!['ok', 'not found'].includes(result.result)) throw unavailable();
     return;
@@ -63,20 +65,34 @@ export async function deleteFile(reference, folder) {
 }
 
 export async function readStoredFile(reference, folder) {
+  const publicUrl = publicFileUrl(reference, folder);
+  if (publicUrl) return fetchStoredFile(publicUrl);
   if (reference.startsWith('https://')) {
     const id = cloudId(reference, folder);
     const url = cloudinary.utils.private_download_url(id, '', {
       resource_type: 'raw', type: 'authenticated', expires_at: Math.floor(Date.now() / 1000) + 60,
     });
-    const response = await fetch(url, { signal: AbortSignal.timeout(15000) }).catch(() => { throw unavailable(); });
-    if (response.status === 404) throw missing();
-    if (!response.ok) throw unavailable();
-    return Buffer.from(await response.arrayBuffer());
+    return fetchStoredFile(url);
   }
   return readFile(localPath(folder, reference)).catch((error) => {
     if (error.code === 'ENOENT') throw missing();
     throw error;
   });
+}
+
+async function fetchStoredFile(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(15000) }).catch(() => { throw unavailable(); });
+  if (response.status === 404) throw missing();
+  if (!response.ok) throw unavailable();
+  return Buffer.from(await response.arrayBuffer());
+}
+
+export function publicFileUrl(reference, folder) {
+  const cloud = cloudinary.config().cloud_name;
+  const prefix = 'https://res.cloudinary.com/' + cloud + '/raw/upload/';
+  if (typeof reference !== 'string' || !cloud || !folders.includes(folder) || !reference.startsWith(prefix)) return null;
+  const key = reference.slice(prefix.length).replace(/^v\d+\//, '');
+  return key.startsWith(folder + '/') && filenamePattern.test(key.slice(folder.length + 1)) ? reference : null;
 }
 
 export const getFileUrl = (materialId) => '/materials/' + materialId + '/file';
