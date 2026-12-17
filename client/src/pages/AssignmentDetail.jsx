@@ -63,7 +63,10 @@ function AssignmentView({ id }) {
       {item.attachment_url && <div className="flex flex-wrap gap-3">
         <button type="button" className="text-primary underline" onClick={() =>
           download({ url: item.attachment_url, fileName: item.attachment_name })}>Tải xuống · {item.attachment_name}</button>
-        <button type="button" className="text-primary underline" onClick={() => setPreview({ url: item.attachment_url, fileName: item.attachment_name })}>Xem trước</button>
+        <button type="button" className="text-primary underline" onClick={() => setPreview({
+          url: item.attachment_url, fileName: item.attachment_name, publicPreviewUrl: item.publicPreviewUrl,
+          privatePreview: item.privatePreview,
+        })}>Xem trước</button>
       </div>}
       <h2 className="font-semibold">{teacher ? 'Danh sách bài nộp' : 'Bài nộp của bạn'}</h2>
       {submissions.length === 0 && (teacher ? <p>Chưa có bài nộp.</p> : <>
@@ -88,7 +91,7 @@ function AssignmentView({ id }) {
       })}</ul>
     </>}
     {preview && <FilePreviewModal name={preview.fileName} path={preview.url ?? path + '/submissions/' + preview.id + '/file'}
-      publicUrl={preview.publicPreviewUrl} onDownload={() => download(preview)} onClose={() => setPreview(null)} />}
+      publicUrl={preview.publicPreviewUrl} privatePreview={preview.privatePreview} onDownload={() => download(preview)} onClose={() => setPreview(null)} />}
     {grading && <GradeModal row={grading} maxScore={item.maxScore} onClose={() => setGrading(null)}
       onSaved={(grade) => {
         setSubmissions((current) => current.map((row) => {

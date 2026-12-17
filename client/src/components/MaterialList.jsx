@@ -92,7 +92,7 @@ export default function MaterialList({ classId, teacher }) {
       </article>)}
     </div>
     {preview && <FilePreviewModal name={preview.file_name} path={'/materials/' + preview.id + '/file'}
-      publicUrl={preview.publicPreviewUrl} onDownload={() => download(preview)} onClose={() => setPreview(null)} />}
+      publicUrl={preview.publicPreviewUrl} privatePreview={preview.privatePreview} onDownload={() => download(preview)} onClose={() => setPreview(null)} />}
     {dialog && <Modal title={dialog.overview ? 'Tài liệu' : 'Tóm tắt AI'} onClose={() => setDialog(null)}>
       <div className="max-h-[65vh] space-y-3 overflow-y-auto">
         <h3 className="break-words font-semibold">{dialog.item.title}</h3>

@@ -3,7 +3,7 @@ import { api, errorMessage } from '../services/api.js';
 import Button from './Button.jsx';
 import Modal from './Modal.jsx';
 
-export default function FilePreviewModal({ name, path, publicUrl, onDownload, onClose }) {
+export default function FilePreviewModal({ name, path, publicUrl, privatePreview, onDownload, onClose }) {
   const pdf = /\.pdf$/i.test(name);
   const image = /\.(png|jpe?g)$/i.test(name);
   const office = /\.(docx?|pptx?|xlsx?)$/i.test(name);
@@ -13,11 +13,11 @@ export default function FilePreviewModal({ name, path, publicUrl, onDownload, on
   const officeUrl = office && publicUrl && !publicUrl.includes('/authenticated/')
     ? 'https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(publicUrl) : '';
   const src = blobUrl || officeUrl;
-  const note = office && !officeUrl ? 'Định dạng này cần file công khai để xem trước, vui lòng tải xuống.'
+  const note = privatePreview || (office && !officeUrl) ? 'Tệp này cần được lưu công khai để xem trước, vui lòng tải xuống.'
     : !pdf && !image && !office ? 'Định dạng này không hỗ trợ xem trước, vui lòng tải xuống.' : '';
 
   useEffect(() => {
-    if (!pdf && !image) return;
+    if (privatePreview || (!pdf && !image)) return;
     const controller = new AbortController();
     let url;
     api.get(path, { params: { inline: true }, responseType: 'blob', signal: controller.signal })
@@ -28,7 +28,7 @@ export default function FilePreviewModal({ name, path, publicUrl, onDownload, on
         setBlobUrl(url);
       }).catch((err) => { if (!controller.signal.aborted) setError(errorMessage(err)); });
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url); };
-  }, [path, name, pdf, image]);
+  }, [path, name, pdf, image, privatePreview]);
 
   return <Modal title="Xem trước tệp" onClose={onClose}>
     <p className="mb-2 break-all font-medium">{name}</p>

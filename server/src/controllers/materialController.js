@@ -4,7 +4,7 @@ import { basename, extname } from 'node:path';
 import { prisma } from '../config/db.js';
 import { summarizeMaterial, supportsSummary } from '../services/aiService.js';
 
-import { uploadFile, deleteFile, readStoredFile, getFileUrl, publicFileUrl } from '../services/storageService.js';
+import { uploadFile, deleteFile, readStoredFile, getFileUrl, publicFileUrl, isOfficeFile } from '../services/storageService.js';
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 const types = { '.doc': 'word', '.docx': 'word', '.ppt': 'powerpoint', '.pptx': 'powerpoint',
@@ -21,6 +21,7 @@ function metadata(row) {
   return { id: row.id, title: row.title, file_name: row.fileName, file_type: row.fileType,
     uploaded_at: row.uploadedAt, file_size_bytes: Number(row.fileSizeBytes),
     file_url: getFileUrl(row.id), publicPreviewUrl: publicFileUrl(row.fileUrl, 'materials'),
+    privatePreview: row.fileUrl?.includes('/raw/authenticated/') ?? false,
     can_summarize: supportsSummary(row.fileType, row.fileName) };
 }
 
@@ -45,7 +46,9 @@ export async function uploadMaterial(req, res) {
   if (!req.file?.size) throw fail(400, 'Chọn tệp tài liệu');
   const fileName = basename(req.file.originalname).slice(0, 255);
   const fileType = types[extname(fileName).toLowerCase()] ?? 'other';
-  const fileUrl = await uploadFile(req.file.buffer, 'materials', randomUUID());
+  const extension = extname(fileName).toLowerCase();
+  const fileUrl = await uploadFile(req.file.buffer, 'materials',
+    randomUUID() + (isOfficeFile(fileName) || /^\.(pdf|png|jpe?g)$/.test(extension) ? extension : ''));
 
   let row;
   try {
@@ -67,6 +70,10 @@ export async function deleteMaterial(req, res) {
 
 export async function downloadMaterial(req, res) {
   const row = await findMaterial(req);
+  const publicPreviewUrl = publicFileUrl(row.fileUrl, 'materials');
+  if (req.query.inline === 'true' && publicPreviewUrl && isOfficeFile(row.fileName)) {
+    return res.set('Cache-Control', 'private, no-store').json({ success: true, data: { publicPreviewUrl } });
+  }
   const buffer = await readStoredFile(row.fileUrl, 'materials');
   const inline = req.query.inline === 'true';
   res.set('Cache-Control', 'private, no-store')

@@ -1,4 +1,4 @@
-import { uploadFile, deleteFile, readStoredFile, publicFileUrl } from '../services/storageService.js';
+import { uploadFile, deleteFile, readStoredFile, publicFileUrl, isOfficeFile } from '../services/storageService.js';
 import { randomUUID } from 'node:crypto';
 import { basename, extname } from 'node:path';
 import { prisma } from '../config/db.js';
@@ -36,7 +36,9 @@ export async function createAssignment(req, res) {
   let attachmentUrl;
   if (req.file) {
     values.attachmentName = basename(req.file.originalname).slice(0, 255);
-    attachmentUrl = await uploadFile(req.file.buffer, 'assignments', randomUUID());
+    const extension = extname(values.attachmentName).toLowerCase();
+    attachmentUrl = await uploadFile(req.file.buffer, 'assignments', randomUUID() +
+      (isOfficeFile(values.attachmentName) || /^\.(pdf|png|jpe?g)$/.test(extension) ? extension : ''));
     values.attachmentUrl = attachmentUrl;
   }
   let data;
@@ -69,12 +71,18 @@ export async function listAssignments(req, res) {
 export async function getAssignment(req, res) {
   const { attachmentUrl, attachmentName, ...item } = await findAssignment(req);
   res.json({ success: true, data: { ...item, attachment_name: attachmentName,
+    publicPreviewUrl: publicFileUrl(attachmentUrl, 'assignments'),
+    privatePreview: attachmentUrl?.includes('/raw/authenticated/') ?? false,
     attachment_url: attachmentUrl ? '/assignments/' + item.id + '/attachment' : null } });
 }
 
 export async function downloadAttachment(req, res) {
   const item = await findAssignment(req);
   if (!item.attachmentUrl) throw fail(404, 'Không tìm thấy tệp đính kèm');
+  const publicPreviewUrl = publicFileUrl(item.attachmentUrl, 'assignments');
+  if (req.query.inline === 'true' && publicPreviewUrl && isOfficeFile(item.attachmentName)) {
+    return res.set('Cache-Control', 'private, no-store').json({ success: true, data: { publicPreviewUrl } });
+  }
   const buffer = await readStoredFile(item.attachmentUrl, 'assignments');
   const inline = req.query.inline === 'true';
   res.set('Cache-Control', 'private, no-store')
@@ -142,7 +150,8 @@ export async function listSubmissions(req, res) {
       select: { ...submissionFields, ...gradeFields, fileUrl: true }, }),
   ]);
   const byStudent = new Map(submissions.map(({ fileUrl, ...row }) =>
-    [row.studentId, { ...row, publicPreviewUrl: publicFileUrl(fileUrl, 'submissions') }]));
+    [row.studentId, { ...row, publicPreviewUrl: publicFileUrl(fileUrl, 'submissions'),
+      privatePreview: fileUrl?.includes('/raw/authenticated/') ?? false }]));
   const data = members.map((member) => {
     const row = member.studentId ? byStudent.get(member.studentId) : null;
     return { ...member, submission: row ?? null, status: row ? (row.isLate ? 'late' : 'submitted') : 'pending' };
