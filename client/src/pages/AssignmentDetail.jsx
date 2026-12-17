@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { api, errorMessage } from '../services/api.js';
@@ -26,6 +26,8 @@ function AssignmentView({ id }) {
   const [submissions, setSubmissions] = useState([]);
   const [error, setError] = useState('');
   const [grading, setGrading] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [previewMessage, setPreviewMessage] = useState('');
   const path = '/assignments/' + id;
 
   useEffect(() => {
@@ -51,6 +53,24 @@ function AssignmentView({ id }) {
     } catch (err) { setError(errorMessage(err)); }
   }
 
+  async function previewAttachment() {
+    const name = item?.attachment_name || '';
+    if (!/\.(pdf|png|jpe?g)$/i.test(name)) {
+      setPreviewMessage('Định dạng này không hỗ trợ xem trước, vui lòng tải về.');
+      return;
+    }
+    try {
+      const { data } = await api.get(item.attachment_url + '?inline=true', { responseType: 'blob' });
+      setPreviewUrl(URL.createObjectURL(data));
+    } catch (err) { setError(errorMessage(err)); }
+  }
+
+  function closePreview() {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewUrl('');
+    setPreviewMessage('');
+  }
+
   return <section className="space-y-4">
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {!item && !error && <p role="status">Đang tải bài tập…</p>}
@@ -59,8 +79,11 @@ function AssignmentView({ id }) {
       <h1 className="text-2xl font-semibold">{item.title}</h1>
       <p>Hạn nộp {formatDeadline(item.deadline)} · Điểm tối đa {item.maxScore}</p>
       <p className="whitespace-pre-wrap break-words">{item.description}</p>
-      {item.attachment_url && <button type="button" className="text-primary underline" onClick={() =>
-        download({ url: item.attachment_url, fileName: item.attachment_name })}>Tải tệp đính kèm · {item.attachment_name}</button>}
+      {item.attachment_url && <div className="flex flex-wrap gap-3">
+        <button type="button" className="text-primary underline" onClick={() =>
+          download({ url: item.attachment_url, fileName: item.attachment_name })}>Tải xuống · {item.attachment_name}</button>
+        <button type="button" className="text-primary underline" onClick={previewAttachment}>Xem trước</button>
+      </div>}
       <h2 className="font-semibold">{teacher ? 'Danh sách bài nộp' : 'Bài nộp của bạn'}</h2>
       {submissions.length === 0 && (teacher ? <p>Chưa có bài nộp.</p> : <>
         <p>Chưa nộp</p><UploadSubmission path={path} onSubmitted={(row) => setSubmissions([row])} />
@@ -76,6 +99,12 @@ function AssignmentView({ id }) {
         </div>}
       </li>)}</ul>
     </>}
+    {previewUrl && <Modal title="Xem trước tệp đính kèm" onClose={closePreview}>
+      {/.pdf$/i.test(item?.attachment_name || '') ? <iframe title="Xem trước" src={previewUrl} className="h-[65vh] w-full" /> :
+        <img src={previewUrl} alt={item?.attachment_name} className="max-h-[65vh] w-full object-contain" />}
+      <button type="button" className="mt-4 min-h-11 text-primary underline" onClick={closePreview}>Đóng</button>
+    </Modal>}
+    {previewMessage && <Modal title="Xem trước tệp đính kèm" onClose={closePreview}><p>{previewMessage}</p><button type="button" onClick={closePreview}>Đóng</button></Modal>}
     {grading && <GradeModal row={grading} maxScore={item.maxScore} onClose={() => setGrading(null)}
       onSaved={(grade) => {
         setSubmissions((current) => current.map((row) => row.id === grade.id ? { ...row, ...grade } : row));
