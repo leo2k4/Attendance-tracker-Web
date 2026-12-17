@@ -16,7 +16,7 @@ function AssignmentView({ id }) {
   const { user } = useAuth();
   const teacher = user.role === 'teacher';
   const [item, setItem] = useState(null);
-  const [submissions, setSubmissions] = useState(null);
+  const [submissions, setSubmissions] = useState([]);
   const [error, setError] = useState('');
   const [grading, setGrading] = useState(null);
   const path = '/assignments/' + id;

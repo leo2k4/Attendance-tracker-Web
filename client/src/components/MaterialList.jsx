@@ -100,7 +100,7 @@ export default function MaterialList({ classId, teacher }) {
         </div>
       </article>)}
     </div>
-    {dialog && <Modal title={dialog.overview ? 'Tài liệu' : 'Tóm tắt AI'} onClose={() => { if (dialog.overview || dialog.result || dialog.error) setDialog(null); }}>
+    {dialog && <Modal title={dialog.previewUrl || dialog.unsupported ? 'Xem trước tài liệu' : dialog.overview ? 'Tài liệu' : 'Tóm tắt AI'} onClose={() => { if (dialog.previewUrl) URL.revokeObjectURL(dialog.previewUrl); setDialog(null); }}>
       <div className="max-h-[65vh] space-y-3 overflow-y-auto">
         <h3 className="break-words font-semibold">{dialog.item.title}</h3>
         {dialog.unsupported && <p>Định dạng này không hỗ trợ xem trước, vui lòng tải về.</p>}
