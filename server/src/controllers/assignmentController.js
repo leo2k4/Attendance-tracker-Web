@@ -76,7 +76,10 @@ export async function downloadAttachment(req, res) {
   const item = await findAssignment(req);
   if (!item.attachmentUrl) throw fail(404, 'Không tìm thấy tệp đính kèm');
   const buffer = await readStoredFile(item.attachmentUrl, 'assignments');
-  res.set('Cache-Control', 'private, no-store').attachment(item.attachmentName).send(buffer);
+  const inline = req.query.inline === 'true';
+  res.set('Cache-Control', 'private, no-store')
+    .set('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(item.attachmentName)}`)
+    .send(buffer);
 }
 
 export async function updateAssignment(req, res) {

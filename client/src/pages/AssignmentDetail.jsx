@@ -6,10 +6,17 @@ import UploadSubmission from '../components/UploadSubmission.jsx';
 import GradeModal from '../components/GradeModal.jsx';
 import Button from '../components/Button.jsx';
 import { formatDeadline, statusLabels } from '../components/ClassAssignments.jsx';
+import Modal from '../components/Modal.jsx';
+
+class AssignmentErrorBoundary extends React.Component {
+  state = { error: null };
+  static getDerivedStateFromError(error) { return { error }; }
+  render() { return this.state.error ? <p role="alert" className="text-red-700">Không thể hiển thị bài tập. Vui lòng tải lại trang.</p> : this.props.children; }
+}
 
 export default function AssignmentDetail() {
   const { id } = useParams();
-  return <AssignmentView key={id} id={id} />;
+  return <AssignmentErrorBoundary><AssignmentView key={id} id={id} /></AssignmentErrorBoundary>;
 }
 
 function AssignmentView({ id }) {
