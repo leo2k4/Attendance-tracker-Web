@@ -88,16 +88,22 @@ function AssignmentView({ id }) {
       {submissions.length === 0 && (teacher ? <p>Chưa có bài nộp.</p> : <>
         <p>Chưa nộp</p><UploadSubmission path={path} onSubmitted={(row) => setSubmissions([row])} />
       </>)}
-      <ul className="space-y-2">{submissions.map((row) => <li key={row.id} className="rounded-card border bg-white p-4">
-        {row.student && <p className="font-medium">{row.student.fullName} · {row.student.email}</p>}
-        <p>{statusLabels[row.isLate ? 'late' : 'submitted']} · {formatDeadline(row.submittedAt)}</p>
+      <ul className="space-y-2">{submissions.map((entry) => {
+        const row = Object.hasOwn(entry, 'submission') ? entry.submission : entry;
+        return <li key={entry.studentCode ?? entry.id} className="rounded-card border bg-white p-4">
+        {entry.studentCode && <p className="font-medium">{entry.studentCode} · {entry.fullName}</p>}
+        {entry.student && <p className="font-medium">{entry.student.fullName} · {entry.student.email}</p>}
+        {row ? <>
+        <p>{statusLabels[row.isLate ? 'late' : 'submitted']} · {formatDeadline(row.submittedAt ?? row.submitted_at)}</p>
         <button className="break-all text-primary underline" onClick={() => download(row)}>{row.fileName}</button>
         {teacher && <div className="mt-3 space-y-2">
           <p>{row.gradedAt ? `Điểm ${row.score}/${item.maxScore} · ${formatDeadline(row.gradedAt)}` : 'Chưa chấm'}</p>
           {row.feedback && <p className="whitespace-pre-wrap break-words">{row.feedback}</p>}
           <Button onClick={() => setGrading(row)}>{row.gradedAt ? 'Sửa điểm' : 'Chấm điểm'}</Button>
         </div>}
-      </li>)}</ul>
+        </> : <p>{statusLabels.pending}</p>}
+      </li>;
+      })}</ul>
     </>}
     {previewUrl && <Modal title="Xem trước tệp đính kèm" onClose={closePreview}>
       {/.pdf$/i.test(item?.attachment_name || '') ? <iframe title="Xem trước" src={previewUrl} className="h-[65vh] w-full" /> :
@@ -107,7 +113,10 @@ function AssignmentView({ id }) {
     {previewMessage && <Modal title="Xem trước tệp đính kèm" onClose={closePreview}><p>{previewMessage}</p><button type="button" onClick={closePreview}>Đóng</button></Modal>}
     {grading && <GradeModal row={grading} maxScore={item.maxScore} onClose={() => setGrading(null)}
       onSaved={(grade) => {
-        setSubmissions((current) => current.map((row) => row.id === grade.id ? { ...row, ...grade } : row));
+        setSubmissions((current) => current.map((row) => {
+          if (row.submission?.id === grade.id) return { ...row, submission: { ...row.submission, ...grade } };
+          return row.id === grade.id ? { ...row, ...grade } : row;
+        }));
         setGrading(null);
       }} />}
   </section>;

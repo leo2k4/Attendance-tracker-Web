@@ -5,9 +5,15 @@ import Modal from './Modal.jsx';
 import { api, errorMessage } from '../services/api.js';
 
 export const statusLabels = { pending: 'Chưa nộp', submitted: 'Đã nộp', late: 'Nộp muộn' };
-export const formatDeadline = (date) => new Intl.DateTimeFormat('vi-VN', {
+const dateFormatter = new Intl.DateTimeFormat('vi-VN', {
   dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh',
-}).format(new Date(date));
+});
+
+export function formatDeadline(value) {
+  if (value == null || (typeof value === 'string' && !value.trim())) return '—';
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? dateFormatter.format(date) : '—';
+}
 
 export default function ClassAssignments({ classId, teacher }) {
   const [items, setItems] = useState(null);
