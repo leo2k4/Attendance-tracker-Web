@@ -130,9 +130,17 @@ export async function mySubmission(req, res) {
 
 export async function listSubmissions(req, res) {
   const item = await findAssignment(req);
-  const data = await prisma.submission.findMany({ where: { assignmentId: item.id },
-    select: { ...submissionFields, ...gradeFields, student: { select: { fullName: true, email: true } } },
-    orderBy: { submittedAt: 'asc' } });
+  const [members, submissions] = await Promise.all([
+    prisma.classMember.findMany({ where: { classId: item.classId }, orderBy: { studentCode: 'asc' },
+      select: { studentId: true, studentCode: true, fullName: true, email: true } }),
+    prisma.submission.findMany({ where: { assignmentId: item.id },
+      select: { ...submissionFields, ...gradeFields }, }),
+  ]);
+  const byStudent = new Map(submissions.map((row) => [row.studentId, row]));
+  const data = members.map((member) => {
+    const row = member.studentId ? byStudent.get(member.studentId) : null;
+    return { ...member, submission: row ?? null, status: row ? (row.isLate ? 'late' : 'submitted') : 'pending' };
+  });
   res.json({ success: true, data });
 }
 

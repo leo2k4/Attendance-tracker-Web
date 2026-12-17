@@ -56,6 +56,17 @@ export default function MaterialList({ classId, teacher }) {
     } catch (err) { setError(errorMessage(err)); }
   }
 
+  async function preview(item) {
+    if (item.file_type !== 'pdf') {
+      setDialog({ item, unsupported: true });
+      return;
+    }
+    try {
+      const { data } = await api.get('/materials/' + item.id + '/file?inline=true', { responseType: 'blob' });
+      setDialog({ item, previewUrl: URL.createObjectURL(data) });
+    } catch (err) { setError(errorMessage(err)); }
+  }
+
   async function summarize(item) {
     setDialog({ item });
     try {
@@ -83,6 +94,7 @@ export default function MaterialList({ classId, teacher }) {
         <time className="block text-sm text-muted" dateTime={item.uploaded_at}>{new Date(item.uploaded_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}</time>
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" className="text-primary underline" onClick={() => download(item)}>Tải xuống</button>
+          <button type="button" className="text-primary underline" onClick={() => preview(item)}>Xem trước</button>
           <Button disabled={!item.can_summarize} onClick={() => summarize(item)}>Tóm tắt AI</Button>
           {teacher && <button type="button" className="text-red-700" onClick={() => remove(item)}>Xóa</button>}
         </div>
@@ -91,6 +103,8 @@ export default function MaterialList({ classId, teacher }) {
     {dialog && <Modal title={dialog.overview ? 'Tài liệu' : 'Tóm tắt AI'} onClose={() => { if (dialog.overview || dialog.result || dialog.error) setDialog(null); }}>
       <div className="max-h-[65vh] space-y-3 overflow-y-auto">
         <h3 className="break-words font-semibold">{dialog.item.title}</h3>
+        {dialog.unsupported && <p>Định dạng này không hỗ trợ xem trước, vui lòng tải về.</p>}
+        {dialog.previewUrl && <iframe title="Xem trước PDF" src={dialog.previewUrl} className="h-[60vh] w-full" />}
         {dialog.overview && <div className="flex flex-wrap gap-2">
           <Button onClick={() => download(dialog.item)}>Tải xuống</Button>
           {dialog.item.can_summarize && <Button onClick={() => summarize(dialog.item)}>Tóm tắt AI</Button>}

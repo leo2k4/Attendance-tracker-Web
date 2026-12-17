@@ -67,7 +67,11 @@ export async function deleteMaterial(req, res) {
 export async function downloadMaterial(req, res) {
   const row = await findMaterial(req);
   const buffer = await readStoredFile(row.fileUrl, 'materials');
-  res.set('Cache-Control', 'private, no-store').attachment(row.fileName).send(buffer);
+  const inline = req.query.inline === 'true';
+  res.set('Cache-Control', 'private, no-store')
+    .type(extname(row.fileName).slice(1))
+    .set('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(row.fileName)}`)
+    .send(buffer);
 }
 
 export async function summarize(req, res) {
