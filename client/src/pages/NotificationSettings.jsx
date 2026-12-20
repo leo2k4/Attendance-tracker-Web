@@ -42,7 +42,9 @@ export default function NotificationSettings() {
     const options = { signal: controller.signal };
     Promise.all([api.get('/users/me/notifications', options), student ? api.get('/classes', options) : null])
       .then(([prefs, list]) => {
-        setSettings({ ...defaults, ...prefs.data.data, classes: prefs.data.data.classes ?? {} });
+        const data = prefs.data.data ?? {};
+        console.log('notification settings loaded:', data);
+        setSettings({ ...defaults, ...data, classes: data.classes ?? {} });
         setClasses(list?.data.data ?? []);
       }).catch((err) => { if (!controller.signal.aborted) setError(errorMessage(err)); });
     return () => controller.abort();
@@ -60,11 +62,15 @@ export default function NotificationSettings() {
     } catch (err) { setError(errorMessage(err)); }
     finally { setBusy(false); }
   }
-  const toggle = (key) => setSettings((current) => ({ ...current, [key]: !current[key] }));
+  const toggle = (key) => setSettings((current) => {
+    const payload = { ...current, [key]: !current[key] };
+    console.log('toggle changed:', payload);
+    return payload;
+  });
 
   return <section className="mx-auto max-w-2xl space-y-4">
     <h1 className="text-2xl font-semibold">Thông báo</h1>
-    <p className="text-muted">Thông báo xuất hiện trong ứng dụng. Email được gửi khi máy chủ đã cấu hình SMTP. Các mục nhận xét, lời mời và nhắc hạn hiện chỉ lưu tùy chọn.</p>
+    <p className="text-muted">Thông báo xuất hiện trong ứng dụng. Email được gửi qua Brevo khi máy chủ đã cấu hình.</p>
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {!settings && !error && <p role="status">Đang tải cài đặt…</p>}
     {settings && <form onSubmit={save}>

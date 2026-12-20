@@ -14,6 +14,7 @@ async function deliver(users, title, message, category, data) {
   });
   for (const user of recipients) {
     if (user.notificationSettings?.email !== true) continue;
+    console.log('notification email enabled:', user.id, user.email);
     void sendEmail(user.email, title, '<p>' + escapeHtml(message) + '</p>').catch((err) => {
       console.error('Notification email failed:', err.code ?? err.name);
     });
