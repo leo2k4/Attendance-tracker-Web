@@ -1,5 +1,5 @@
 import { prisma } from '../config/db.js';
-import { sendEmail } from './emailService.js';
+import { sendEmail } from './gmailApiService.js';
 
 const preferences = { assignment: 'classPosts', class: 'classPosts', grade: 'returnedGrades' };
 const escapeHtml = (value) => value.replace(/[&<>"']/g, (char) =>
