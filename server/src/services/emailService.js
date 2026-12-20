@@ -1,15 +1,17 @@
-import nodemailer from 'nodemailer';
-
-let transporter;
-
 export async function sendEmail(to, subject, html) {
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
-  if (!SMTP_HOST || !SMTP_PORT || !SMTP_USER || !SMTP_PASS || !SMTP_FROM) return;
-  const port = Number(SMTP_PORT);
-  transporter ??= nodemailer.createTransport({
-    host: SMTP_HOST, port, secure: port === 465, requireTLS: port !== 465,
-    auth: { user: SMTP_USER, pass: SMTP_PASS },
-    connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 20000,
+  if (!process.env.BREVO_API_KEY || !process.env.EMAIL_USER) return;
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': process.env.BREVO_API_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      sender: { name: 'Hệ thống điểm danh ICTU', email: process.env.EMAIL_USER },
+      to: [{ email: to }], subject, htmlContent: html,
+    }),
+    signal: AbortSignal.timeout(15000),
   });
-  await transporter.sendMail({ from: SMTP_FROM, to, subject, html });
+  if (!response.ok) {
+    const detail = await response.text();
+    console.error('Brevo email failed:', response.status, detail);
+    throw Object.assign(new Error('Brevo không gửi được email'), { status: 502 });
+  }
 }
