@@ -6,18 +6,24 @@ export const userRoutes = Router();
 const keys = ['email', 'commentsOnPosts', 'mentions', 'privateComments', 'classPosts',
   'returnedGrades', 'invitations', 'deadlineReminders'];
 const invalid = () => Object.assign(new Error('Cài đặt thông báo không hợp lệ'), { status: 400 });
+const defaultSettings = {
+  email: false, commentsOnPosts: true, mentions: true, privateComments: true,
+  classPosts: true, returnedGrades: true, invitations: true, deadlineReminders: true, classes: {},
+};
 
 userRoutes.use(auth);
 userRoutes.get('/me/notifications', async (req, res) => {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: req.user.id }, select: { notificationSettings: true },
   });
-  const data = user.notificationSettings ?? {};
+  const data = { ...defaultSettings, ...(user.notificationSettings ?? {}),
+    classes: user.notificationSettings?.classes ?? {} };
   console.log('notification settings loaded:', req.user.id, data);
   res.set('Cache-Control', 'private, no-store').json({ success: true, data });
 });
 
 userRoutes.put('/me/notifications', async (req, res) => {
+  console.log('PUT payload:', req.body);
   const { classes, ...settings } = req.body ?? {};
   if (keys.some((key) => typeof settings[key] !== 'boolean') ||
       !classes || typeof classes !== 'object' || Array.isArray(classes) ||
@@ -29,7 +35,10 @@ userRoutes.put('/me/notifications', async (req, res) => {
   });
   const data = Object.fromEntries(keys.map((key) => [key, settings[key]]));
   data.classes = Object.fromEntries(enrolled.map(({ id }) => [id, classes[id]]));
-  await prisma.user.update({ where: { id: req.user.id }, data: { notificationSettings: data } });
-  console.log('notification settings saved:', req.user.id, data);
-  res.json({ success: true, data });
+  const saved = await prisma.user.update({
+    where: { id: req.user.id }, data: { notificationSettings: data },
+    select: { notificationSettings: true },
+  });
+  console.log('saved settings:', saved.notificationSettings);
+  res.json({ success: true, data: saved.notificationSettings });
 });

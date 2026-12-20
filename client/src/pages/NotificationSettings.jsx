@@ -50,13 +50,13 @@ export default function NotificationSettings() {
     return () => controller.abort();
   }, [student]);
 
-  async function save(event) {
-    event.preventDefault();
+  async function persist(next) {
     setBusy(true);
     setError('');
     setMessage('');
     try {
-      const { data } = await api.put('/users/me/notifications', settings);
+      console.log('notification settings payload:', next);
+      const { data } = await api.put('/users/me/notifications', next);
       setSettings(data.data);
       setMessage('Đã lưu cài đặt thông báo.');
     } catch (err) { setError(errorMessage(err)); }
@@ -65,6 +65,13 @@ export default function NotificationSettings() {
   const toggle = (key) => setSettings((current) => {
     const payload = { ...current, [key]: !current[key] };
     console.log('toggle changed:', payload);
+    void persist(payload);
+    return payload;
+  });
+  const toggleClass = (id) => setSettings((current) => {
+    const payload = { ...current, classes: { ...current.classes, [id]: !(current.classes[id] ?? true) } };
+    console.log('toggle changed:', payload);
+    void persist(payload);
     return payload;
   });
 
@@ -73,7 +80,7 @@ export default function NotificationSettings() {
     <p className="text-muted">Thông báo xuất hiện trong ứng dụng. Email được gửi qua Brevo khi máy chủ đã cấu hình.</p>
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {!settings && !error && <p role="status">Đang tải cài đặt…</p>}
-    {settings && <form onSubmit={save}>
+    {settings && <form onSubmit={(event) => { event.preventDefault(); void persist(settings); }}>
       <fieldset disabled={busy} className="space-y-4">
         <section className="rounded-card border bg-surface p-5">
           <h2 className="font-semibold">Email</h2>
@@ -89,9 +96,7 @@ export default function NotificationSettings() {
           <p className="text-sm text-muted">Áp dụng cho email và thông báo trong ứng dụng của từng lớp.</p>
           {!classes.length && <p className="mt-2 text-sm">Bạn chưa tham gia lớp nào.</p>}
           {classes.map((item) => <Toggle key={item.id} checked={settings.classes[item.id] ?? true}
-            onChange={() => setSettings((current) => ({ ...current,
-              classes: { ...current.classes, [item.id]: !(current.classes[item.id] ?? true) },
-            }))}>{item.name}</Toggle>)}
+            onChange={() => toggleClass(item.id)}>{item.name}</Toggle>)}
         </section>}
         <Button type="submit">{busy ? 'Đang lưu…' : 'Lưu cài đặt'}</Button>
       </fieldset>
