@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { prisma } from '../config/db.js';
+import { logNotificationError, notifyClassStudents } from '../services/notificationService.js';
 import { matchPeriodTime } from '../utils/schedule.js';
 import { generateToken, getExpiresAt } from '../services/qrService.js';
 
@@ -81,10 +82,19 @@ export async function getSession(req, res) {
 
 export function setSessionStatus(status) {
   return async (req, res) => {
-    const data = await prisma.session.update({
-      where: { id: idFrom(req), class: { teacherId: req.user.id } },
-      data: status === 'open' ? { status, openedAt: new Date() } : { status }, select: publicFields,
+    const where = { id: idFrom(req), class: { teacherId: req.user.id } };
+    const { data, changed } = await prisma.$transaction(async (tx) => {
+      const { count } = await tx.session.updateMany({
+        where: { ...where, status: { not: status } },
+        data: status === 'open' ? { status, openedAt: new Date() } : { status },
+      });
+      const data = await tx.session.findFirstOrThrow({ where, select: publicFields });
+      return { data, changed: count > 0 };
     });
+    if (status === 'open' && changed) {
+      await notifyClassStudents('Đã mở điểm danh', data.title, 'class',
+        { class_id: data.classId, session_id: data.id }).catch(logNotificationError);
+    }
     res.json({ success: true, data });
   };
 }

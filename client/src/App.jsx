@@ -1,5 +1,6 @@
 import { Link, matchPath, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
+import NotificationBell from './components/NotificationBell.jsx';
 import { AuthProvider, useAuth } from './contexts/AuthContext.jsx';
 import Button from './components/Button.jsx';
 import Login from './pages/Login.jsx';
@@ -38,6 +39,8 @@ function AppRoutes({ theme, setTheme }) {
       <header className="border-b bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <Link className="inline-flex min-h-11 items-center font-semibold text-primary" to={home}>Điểm danh ICTU</Link>
+          <div className="flex min-w-0 items-center gap-2">
+          <NotificationBell key={user.id} teacher={user.role === 'teacher'} />
           <details key={location.pathname} className="relative min-w-0">
             <summary className="flex min-h-11 max-w-[48vw] cursor-pointer items-center gap-2 rounded-button px-2" aria-label="Menu tài khoản">
               <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-white">
@@ -53,6 +56,7 @@ function AppRoutes({ theme, setTheme }) {
               <Button onClick={logout}>Đăng xuất</Button>
             </nav>
           </details>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">

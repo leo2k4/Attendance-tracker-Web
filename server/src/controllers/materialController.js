@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { basename, extname } from 'node:path';
 import { prisma } from '../config/db.js';
+import { logNotificationError, notifyClassStudents } from '../services/notificationService.js';
 import { summarizeMaterial, supportsSummary } from '../services/aiService.js';
 
 import { uploadFile, deleteFile, readStoredFile, getFileUrl, publicFileUrl, isOfficeFile } from '../services/storageService.js';
@@ -58,6 +59,8 @@ export async function uploadMaterial(req, res) {
     await deleteFile(fileUrl, 'materials').catch(console.error);
     throw error;
   }
+  await notifyClassStudents('Tài liệu mới', row.title, 'class',
+    { class_id: row.classId, material_id: row.id }).catch(logNotificationError);
   res.status(201).json({ success: true, data: metadata(row) });
 }
 

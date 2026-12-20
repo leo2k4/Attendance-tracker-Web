@@ -27,3 +27,19 @@
 2. Với giảng viên, chọn một lớp đã mở điểm danh và hỏi “Lớp CNTT buổi gần nhất vắng ai?”. Đối chiếu với tab Điểm danh của buổi tương ứng.
 3. Với sinh viên, hỏi số buổi vắng của mình rồi thử hỏi MSSV khác. API chỉ truy vấn điểm danh của tài khoản đang đăng nhập.
 
+## 5. Thông báo và email
+
+1. Với database hiện có, chạy file `server/prisma/migrations/20261220010000_notifications/migration.sql` trên Neon trước khi deploy backend. Build Render cần chạy `npm run prisma:generate`. Sau đó deploy frontend trên Vercel.
+2. Giao một bài tập cho lớp có sinh viên đã tham gia. Mở chuông bằng tài khoản sinh viên hoặc chờ lượt polling tiếp theo trong 30 giây. Bấm thông báo để mở bài tập và đánh dấu đã đọc.
+3. Email là tùy chọn. Với Gmail, bật xác minh hai bước, tạo App Password và thêm các biến dưới đây vào môi trường backend. Bật thông báo qua email trong cài đặt của tài khoản nhận rồi tạo một sự kiện mới. [Google App Passwords](https://support.google.com/accounts/answer/185833)
+
+```text
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_USER=dia-chi-gmail-cua-ban
+SMTP_PASS=app-password-cua-gmail
+SMTP_FROM=dia-chi-gmail-cua-ban
+```
+
+Render Free chặn SMTP outbound trên cổng 465 và 587. Để dùng Gmail SMTP cần môi trường cho phép các cổng này. Thông báo trong ứng dụng hoạt động độc lập với SMTP. [Giới hạn Render Free](https://render.com/docs/free)
+

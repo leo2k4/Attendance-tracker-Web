@@ -15,7 +15,7 @@ function TermsContent() {
       {/* PHẦN 1 */}
       <div className="space-y-4">
         <h2 className="text-base font-semibold border-b pb-1">
-          Phần 1: Điều khoản dịch vụ (Terms of Service)
+          Phần 1: Điều khoản dịch vụ
         </h2>
 
         <section className="space-y-1">
@@ -23,7 +23,7 @@ function TermsContent() {
           <p>
             <strong>Điểm danh ICTU</strong> là nền tảng hỗ trợ giảng viên và sinh viên quản lý lớp học,
             thực hiện điểm danh, giao bài tập và nộp bài trực tuyến phục vụ mục đích học tập và giảng dạy
-            tại Trường Đại học Công nghệ Thông tin và Truyền thông (ICTU).
+            tại Trường Đại học Công nghệ Thông tin và Truyền thông.
           </p>
         </section>
 
@@ -31,7 +31,7 @@ function TermsContent() {
           <h3 className="font-semibold">2. Trách nhiệm của người dùng</h3>
           <ul className="list-disc pl-5 space-y-1">
             <li>
-              <strong>Bảo mật tài khoản:</strong> Bạn chịu trách nhiệm bảo vệ thông tin đăng nhập (email)
+              <strong>Bảo mật tài khoản:</strong> Bạn chịu trách nhiệm bảo vệ thông tin đăng nhập
               và mọi hoạt động phát sinh từ tài khoản của mình.
             </li>
             <li>
@@ -59,7 +59,7 @@ function TermsContent() {
       {/* PHẦN 2 */}
       <div className="space-y-4">
         <h2 className="text-base font-semibold border-b pb-1">
-          Phần 2: Chính sách quyền riêng tư (Privacy Policy)
+          Phần 2: Chính sách quyền riêng tư
         </h2>
         <p>
           Chúng tôi cam kết bảo vệ dữ liệu cá nhân của bạn tuân thủ các quy định pháp luật hiện hành
@@ -80,7 +80,7 @@ function TermsContent() {
               <tbody>
                 <tr>
                   <td className="border p-2 font-medium">Địa chỉ Email</td>
-                  <td className="border p-2">Đăng nhập, xác thực danh tính và phân quyền tài khoản (giảng viên/sinh viên).</td>
+                  <td className="border p-2">Đăng nhập, xác thực danh tính và phân quyền tài khoản.</td>
                   <td className="border p-2">Thực hiện dịch vụ &amp; quản lý tài khoản</td>
                 </tr>
                 <tr>
@@ -108,10 +108,10 @@ function TermsContent() {
               <strong>Ảnh điểm danh:</strong> Được lưu trữ tạm thời và tự động xóa vĩnh viễn sau <strong>7 ngày</strong> theo lịch trình dọn dẹp của máy chủ.
             </li>
             <li>
-              <strong>Bản ghi điểm danh (dữ liệu văn bản):</strong> Được lưu giữ để phục vụ thống kê, theo dõi chuyên cần và xét điều kiện dự thi theo quy chế đào tạo.
+              <strong>Bản ghi điểm danh:</strong> Được lưu giữ để phục vụ thống kê, theo dõi chuyên cần và xét điều kiện dự thi theo quy chế đào tạo.
             </li>
             <li>
-              <strong>Lưu trữ đám mây (Cloudinary):</strong> Các tệp tài liệu và bài nộp được lưu trữ thông qua hạ tầng của <strong>Cloudinary</strong> (bên xử lý dữ liệu thứ ba). Bất kỳ ai sở hữu đường dẫn (URL) công khai của tệp đều có thể truy cập tệp đó. Người dùng không nên chia sẻ liên kết ra ngoài phạm vi lớp học và không đính kèm thông tin nhạy cảm (như số CCCD, mật khẩu, thông tin tài chính) vào tệp bài nộp.
+              <strong>Lưu trữ đám mây:</strong> Các tệp tài liệu và bài nộp được lưu trữ thông qua hạ tầng của <strong>Cloudinary</strong>. Bất kỳ ai sở hữu đường dẫn công khai của tệp đều có thể truy cập tệp đó. Người dùng không nên chia sẻ liên kết ra ngoài phạm vi lớp học và không đính kèm thông tin nhạy cảm (như số CCCD, mật khẩu, thông tin tài chính) vào tệp bài nộp.
             </li>
           </ul>
         </section>
@@ -131,7 +131,7 @@ function TermsContent() {
         <section className="space-y-1">
           <h3 className="font-semibold">4. Thông tin liên hệ và giải quyết yêu cầu</h3>
           <p>
-            Để yêu cầu xem, chỉnh sửa hoặc xóa dữ liệu, hoặc khi có thắc mắc về chính sách này, vui lòng liên hệ trực tiếp với{'DTC225200964@ictu.edu.vn'}
+            Để yêu cầu xem, chỉnh sửa hoặc xóa dữ liệu, hoặc khi có thắc mắc về chính sách này, vui lòng liên hệ trực tiếp với{' DTC225200964@ictu.edu.vn '}
             <strong>giảng viên phụ trách lớp học</strong> hoặc <strong>quản trị viên hệ thống Điểm danh ICTU</strong>.
           </p>
         </section>

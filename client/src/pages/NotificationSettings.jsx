@@ -17,6 +17,7 @@ const groups = [
   }],
 ];
 const defaults = Object.fromEntries(['email', ...groups.flatMap(([, labels]) => Object.keys(labels))].map((key) => [key, true]));
+defaults.email = false;
 
 function Toggle({ checked, onChange, children }) {
   return <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 border-b py-2 last:border-0">
@@ -63,7 +64,7 @@ export default function NotificationSettings() {
 
   return <section className="mx-auto max-w-2xl space-y-4">
     <h1 className="text-2xl font-semibold">Thông báo</h1>
-    <p className="text-muted">Tính năng thông báo đang phát triển. Các lựa chọn được lưu cho tài khoản của bạn.</p>
+    <p className="text-muted">Thông báo xuất hiện trong ứng dụng. Email được gửi khi máy chủ đã cấu hình SMTP. Các mục nhận xét, lời mời và nhắc hạn hiện chỉ lưu tùy chọn.</p>
     {error && <p role="alert" className="text-red-700">{error}</p>}
     {!settings && !error && <p role="status">Đang tải cài đặt…</p>}
     {settings && <form onSubmit={save}>
@@ -79,7 +80,7 @@ export default function NotificationSettings() {
         </section>)}
         {student && <section className="rounded-card border bg-surface p-5">
           <h2 className="font-semibold">Thông báo về lớp học</h2>
-          <p className="text-sm text-muted">Áp dụng cho email và thông báo qua thiết bị của từng lớp.</p>
+          <p className="text-sm text-muted">Áp dụng cho email và thông báo trong ứng dụng của từng lớp.</p>
           {!classes.length && <p className="mt-2 text-sm">Bạn chưa tham gia lớp nào.</p>}
           {classes.map((item) => <Toggle key={item.id} checked={settings.classes[item.id] ?? true}
             onChange={() => setSettings((current) => ({ ...current,

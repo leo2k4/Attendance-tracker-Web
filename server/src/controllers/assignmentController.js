@@ -2,6 +2,7 @@ import { uploadFile, deleteFile, readStoredFile, publicFileUrl, isOfficeFile } f
 import { randomUUID } from 'node:crypto';
 import { basename, extname } from 'node:path';
 import { prisma } from '../config/db.js';
+import { logNotificationError, notifyClassStudents, sendNotification } from '../services/notificationService.js';
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
@@ -50,6 +51,8 @@ export async function createAssignment(req, res) {
     if (attachmentUrl) await deleteFile(attachmentUrl, 'assignments').catch(console.error);
     throw error;
   }
+  await notifyClassStudents('Bài tập mới', data.title, 'assignment',
+    { class_id: data.classId, assignment_id: data.id }).catch(logNotificationError);
   res.status(201).json({ success: true, data });
 }
 
@@ -197,9 +200,13 @@ export async function gradeSubmission(req, res) {
   const data = await prisma.submission.update({
     where: { ...where, assignment: { ...where.assignment, maxScore: { gte: score } } },
     data: { score, feedback: feedback.trim(), gradedAt: new Date() },
-    select: { id: true, ...gradeFields },
+    select: { id: true, ...gradeFields, studentId: true,
+      assignment: { select: { id: true, title: true, classId: true } } },
   });
-  res.json({ success: true, data });
+  const { studentId, assignment, ...grade } = data;
+  await sendNotification(studentId, 'Bài tập đã được chấm', assignment.title, 'grade',
+    { class_id: assignment.classId, assignment_id: assignment.id }).catch(logNotificationError);
+  res.json({ success: true, data: grade });
 }
 
 export async function getMyGrades(req, res) {
