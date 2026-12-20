@@ -12,6 +12,7 @@ model User {
   email       String        @unique @db.VarChar
   fullName    String        @map("full_name") @db.VarChar
   role        String        @db.VarChar
+  notificationSettings Json? @map("notification_settings")
   createdAt   DateTime      @default(now()) @map("created_at")
   classes     Class[]
   memberships ClassMember[]

@@ -56,7 +56,7 @@ export default function Login() {
   }, []);
 
   return (
-    <main className="grid min-h-screen place-items-center p-4">
+    <main className="grid min-h-[calc(100dvh-5rem)] place-items-center p-4">
       <section className="w-full max-w-sm rounded-card border bg-surface p-6 shadow-sm">
         <h1 className="mb-2 text-2xl font-semibold text-primary">Hệ thống điểm danh ICTU</h1>
         <p className="mb-6 text-muted">Đăng nhập bằng tài khoản ICTU của bạn.</p>

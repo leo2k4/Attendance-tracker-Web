@@ -1,14 +1,15 @@
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
       colors: {
         primary: '#1E40AF',
         accent: '#10B981',
-        surface: '#FFFFFF',
-        background: '#F5F7FA',
-        foreground: '#1F2937',
-        muted: '#6B7280',
+        surface: 'var(--surface)',
+        background: 'var(--background)',
+        foreground: 'var(--foreground)',
+        muted: 'var(--muted)',
         attendance: {
           present: '#10B981',
           absent: '#EF4444',

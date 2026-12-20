@@ -5,6 +5,7 @@ import { sessionRoutes } from './sessionRoutes.js';
 import { assignmentRoutes } from './assignmentRoutes.js';
 import { materialRoutes } from './materialRoutes.js';
 import { chatRoutes } from './chatRoutes.js';
+import { userRoutes } from './userRoutes.js';
 import { auth, requireRole } from '../middleware/auth.js';
 import { gradeSubmission } from '../controllers/assignmentController.js';
 
@@ -19,4 +20,5 @@ router.use('/sessions', sessionRoutes);
 router.use('/assignments', assignmentRoutes);
 router.use('/materials', materialRoutes);
 router.use('/chat', chatRoutes);
+router.use('/users', userRoutes);
 router.put('/submissions/:id/grade', auth, requireRole('teacher'), gradeSubmission);

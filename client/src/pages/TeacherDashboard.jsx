@@ -4,6 +4,8 @@ import ClassCard from '../components/ClassCard.jsx';
 import Modal from '../components/Modal.jsx';
 import Toast from '../components/Toast.jsx';
 import ChatBox from '../components/ChatBox.jsx';
+import DashboardToolbar, { matchesClass } from '../components/DashboardToolbar.jsx';
+import UpcomingAssignments from '../components/UpcomingAssignments.jsx';
 import { faculties, facultyLabel } from '../constants/faculties.js';
 import { api, errorMessage } from '../services/api.js';
 
@@ -16,15 +18,17 @@ export default function TeacherDashboard() {
   const [loadError, setLoadError] = useState('');
   const [filter, setFilter] = useState('');
   const [facultyChoice, setFacultyChoice] = useState('');
+  const [query, setQuery] = useState('');
 
   const groups = new Map();
   for (const item of items ?? []) {
+    if (!matchesClass(item, query)) continue;
     const faculty = item.faculty?.trim() || '';
     if (!groups.has(faculty)) groups.set(faculty, []);
     groups.get(faculty).push(item);
   }
   const facultyOptions = [...new Set([
-    ...faculties, ...groups.keys(), ...(filter ? [filter.slice('faculty:'.length)] : []),
+    ...faculties, ...(items ?? []).map((item) => item.faculty?.trim() || ''),
   ])];
 
   useEffect(() => {
@@ -72,12 +76,12 @@ export default function TeacherDashboard() {
   return (
     <>
       <ChatBox classes={items} teacher />
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Lớp tôi dạy</h1>
-        <Button disabled={!items} onClick={() => open('create')}>Tạo lớp</Button>
-      </div>
+      <DashboardToolbar query={query} onSearch={setQuery} action="Tạo lớp" disabled={!items} onAction={() => open('create')} />
+      <UpcomingAssignments classes={items} />
+      <h1 className="mb-4 text-2xl font-semibold">Lớp học đang dạy</h1>
       {!items && <p role={loadError ? 'alert' : 'status'}>{loadError || 'Đang tải danh sách lớp…'}</p>}
       {items?.length === 0 && <p className="text-muted">Bạn chưa tạo lớp nào.</p>}
+      {!!items?.length && query.trim() && !groups.size && <p className="mb-4 text-muted">Không tìm thấy lớp phù hợp.</p>}
       <label className="mb-6 block max-w-sm">Lọc theo khoa
         <select className="field" value={filter} onChange={(event) => setFilter(event.target.value)}>
           <option value="">Tất cả</option>

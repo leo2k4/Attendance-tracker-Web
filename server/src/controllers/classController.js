@@ -202,7 +202,15 @@ export async function createClass(req, res, next) {
 export async function listClasses(req, res) {
   res.set('Cache-Control', 'private, no-store');
   const items = await prisma.class.findMany({ where: visibleTo(req.user), orderBy: { createdAt: 'desc' },
-    include: { _count: { select: { members: true } } } });
+    include: {
+      _count: { select: { members: true } },
+      teacher: { select: { fullName: true } },
+      assignments: {
+        where: { deadline: { gte: new Date() },
+          ...(req.user.role === 'student' && { submissions: { none: { studentId: req.user.id } } }) },
+        orderBy: { deadline: 'asc' }, take: 5, select: { id: true, title: true, deadline: true },
+      },
+    } });
   res.json({ success: true, data: items });
 }
 

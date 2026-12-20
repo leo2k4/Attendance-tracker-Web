@@ -3,10 +3,37 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --surface: #ffffff;
+    --background: #f5f7fa;
+    --foreground: #1f2937;
+    --muted: #6b7280;
+  }
+  html.dark {
+    color-scheme: dark;
+    --surface: #162234;
+    --background: #0f172a;
+    --foreground: #f1f5f9;
+    --muted: #aebdd1;
+  }
   body {
     @apply bg-background font-sans text-foreground;
   }
 }
+
+.dark :is(div, section, article, li, form, table, input, select, textarea, dialog).bg-white,
+.dark .field, .dark dialog:not(.bg-slate-950), .dark .mobile-cards tbody tr {
+  background-color: var(--surface);
+}
+.dark dialog { color: var(--foreground); }
+.dark :is(.border, .border-b, .border-t, .border-gray-400, .mobile-cards tbody tr) { border-color: #475569; }
+.dark :is(.text-primary, .aria-selected\:text-primary[aria-selected="true"]) { color: #a9c7ff; }
+.dark .text-red-700 { color: #fda4af; }
+.dark :is(.text-green-700, .text-green-800) { color: #86efac; }
+.dark .text-gray-700, .dark .mobile-cards td[data-label]::before { color: var(--muted); }
+.dark :is(.bg-gray-100, .bg-gray-200, .bg-slate-100, .bg-slate-200, .bg-blue-50) { background-color: #2b3d57; }
+.dark .bg-green-100 { background-color: #16533d; }
+.dark .bg-orange-100 { background-color: #773d23; }
 
 @layer components {
   .field {

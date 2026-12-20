@@ -4,7 +4,8 @@
 
 1. Tạo project PostgreSQL và lấy connection string có SSL từ mục Connect. Chuẩn bị hai URL nếu dùng kết nối pooled cho ứng dụng và direct cho thao tác schema.
 2. Từ thư mục `server`, chạy `npm ci`, đặt `DATABASE_URL` bằng URL direct rồi chạy `npx prisma db push --skip-generate`. Sao lưu trước khi cập nhật database đã có dữ liệu. Repo hiện dùng schema Prisma để khởi tạo database, vì thư mục migrations chưa có migration nền.
-3. Đặt URL ứng dụng vào `DATABASE_URL` trên Render.
+3. Với database đã triển khai, áp dụng `server/prisma/migrations/20261220000000_user_notification_settings/migration.sql` trước khi chạy backend có trang cài đặt thông báo.
+4. Đặt URL ứng dụng vào `DATABASE_URL` trên Render.
 
 ## 2. Render
 

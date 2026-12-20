@@ -36,6 +36,7 @@ export async function googleLogin(req, res) {
     where: { email },
     create: { email, fullName, role },
     update: { fullName, role },
+    select: { id: true, email: true, fullName: true, role: true, createdAt: true },
   });
   const token = jwt.sign({ id: user.id, role, email }, env.jwtSecret, { algorithm: 'HS256', expiresIn: '1d' });
   res.json({ success: true, data: { token, role, user } });
